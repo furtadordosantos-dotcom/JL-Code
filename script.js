@@ -134,7 +134,7 @@ async function loadFinalExam(){
   try{
     const state=await api('/api/final-exam/status');
     if(state.certificate){status.innerHTML=`Certificado emitido: <a href="certificado.html">${state.certificate.certificate_code}</a> · <a href="validar-certificado.html?code=${encodeURIComponent(state.certificate.certificate_code)}">validar</a>`;return;}
-    if(!state.eligible){status.textContent=`Bloqueada. ${state.daysActive}/90 dias de acesso e ${state.confirmedPayments}/6 pagamentos confirmados.`;return;}
+    if(!state.eligible){status.textContent=`Bloqueada. ${state.daysActive}/85 dias de acesso e ${state.confirmedPayments}/6 pagamentos confirmados.`;return;}
     if(!state.canAttempt){const updateRetry=()=>{const remaining=Math.max(0,new Date(state.retryAt).getTime()-Date.now());const hours=Math.floor(remaining/3600000);const minutes=Math.floor((remaining%3600000)/60000);const seconds=Math.floor((remaining%60000)/1000);status.textContent=`Você não atingiu 80% na última tentativa. Nova prova liberada em ${hours}h ${minutes}m ${seconds}s.`;};updateRetry();setInterval(updateRetry,1000);return;}
     const data=await api('/api/final-exam/questions');
     const panel=document.querySelector('#exam-panel');
