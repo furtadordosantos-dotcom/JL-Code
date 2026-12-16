@@ -55,10 +55,46 @@ async function loadNavigationUser() {
 loadNavigationUser();
 
 const feedback = (element, message, type = 'error') => { if (element) { element.textContent = message; element.className = `form-feedback ${type}`; } };
+// Camada visual do login aurora (login-aurora.js), quando presente na página.
+// Só apresentação: endpoints, payloads, mensagens e redirecionamentos são os mesmos de sempre.
+const aurora = () => window.JLAuthAurora || null;
+const authError = (area, message) => { feedback(area, message); aurora()?.storm(); };
+const authSuccess = (area, message) => { feedback(area, message, 'success'); aurora()?.flood(); };
 const loginForm = document.querySelector('#login-form');
-if (loginForm) loginForm.addEventListener('submit', async (event) => { event.preventDefault(); const data = Object.fromEntries(new FormData(loginForm)); const area = document.querySelector('#form-feedback'); feedback(area, 'Entrando…', ''); try { await api('/api/auth/login', { method: 'POST', body: JSON.stringify(data) }); location.href = 'aluno.html'; } catch (error) { feedback(area, error.message); } });
+if (loginForm) loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(loginForm));
+  const area = document.querySelector('#form-feedback');
+  feedback(area, 'Entrando…', '');
+  aurora()?.busy(loginForm, 'Conectando...');
+  aurora()?.say('Conectando você com a aurora...', true);
+  try {
+    await api('/api/auth/login', { method: 'POST', body: JSON.stringify(data) });
+    authSuccess(area, 'Bem-vindo de volta, programador!');
+    aurora()?.say('Você conseguiu! Bem-vindo de volta!', true);
+    setTimeout(() => { location.href = 'aluno.html'; }, aurora()?.successDelay ?? 0);
+  } catch (error) {
+    aurora()?.idle(loginForm);
+    authError(area, error.message);
+  }
+});
 const registerForm = document.querySelector('#register-form');
-if (registerForm) registerForm.addEventListener('submit', async (event) => { event.preventDefault(); const data = Object.fromEntries(new FormData(registerForm)); const area = document.querySelector('#form-feedback'); if (data.password !== data.confirmPassword) return feedback(area, 'As senhas não coincidem.'); feedback(area, 'Criando sua conta…', ''); try { const result=await api('/api/auth/register', { method: 'POST', body: JSON.stringify(data) }); feedback(area,result.message,'success'); setTimeout(()=>{ location.href='login.html'; },1200); } catch (error) { feedback(area, error.message); } });
+if (registerForm) registerForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(registerForm));
+  const area = document.querySelector('#form-feedback');
+  if (data.password !== data.confirmPassword) return authError(area, 'As senhas não coincidem.');
+  feedback(area, 'Criando sua conta…', '');
+  aurora()?.busy(registerForm, 'Criando sua conta...');
+  try {
+    const result = await api('/api/auth/register', { method: 'POST', body: JSON.stringify(data) });
+    authSuccess(area, result.message);
+    setTimeout(() => { location.href = 'login.html'; }, 1200);
+  } catch (error) {
+    aurora()?.idle(registerForm);
+    authError(area, error.message);
+  }
+});
 const authParams = new URLSearchParams(location.search);
 const loginPanel = document.querySelector('#login-panel');
 const forgotPasswordPanel = document.querySelector('#forgot-password-panel');
@@ -66,19 +102,54 @@ const resetPasswordPanel = document.querySelector('#reset-password-panel');
 if (authParams.get('recuperar') === '1' && forgotPasswordPanel) { loginPanel.hidden = true; forgotPasswordPanel.hidden = false; }
 if (authParams.get('redefinir') === '1' && resetPasswordPanel) { loginPanel.hidden = true; resetPasswordPanel.hidden = false; }
 const forgotPasswordForm = document.querySelector('#forgot-password-form');
-if (forgotPasswordForm) forgotPasswordForm.addEventListener('submit', async (event) => { event.preventDefault(); const area = document.querySelector('#forgot-feedback') || document.querySelector('#form-feedback'); feedback(area, 'Enviando link seguro…', ''); try { const data = await api('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(forgotPasswordForm))) }); feedback(area, data.message, 'success'); } catch (error) { feedback(area, error.message); } });
+if (forgotPasswordForm) forgotPasswordForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const area = document.querySelector('#forgot-feedback') || document.querySelector('#form-feedback');
+  feedback(area, 'Enviando link seguro…', '');
+  aurora()?.busy(forgotPasswordForm, 'Enviando link seguro...');
+  try {
+    const data = await api('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(forgotPasswordForm))) });
+    aurora()?.idle(forgotPasswordForm);
+    authSuccess(area, data.message);
+  } catch (error) {
+    aurora()?.idle(forgotPasswordForm);
+    authError(area, error.message);
+  }
+});
 const resetPasswordForm = document.querySelector('#reset-password-form');
-if (resetPasswordForm) resetPasswordForm.addEventListener('submit', async (event) => { event.preventDefault(); const area = document.querySelector('#reset-feedback') || document.querySelector('#form-feedback'); const data = Object.fromEntries(new FormData(resetPasswordForm)); const token = new URLSearchParams(location.search).get('token'); if (!token) return feedback(area, 'Link de recuperação inválido. Solicite um novo e-mail.'); if (data.password !== data.confirmPassword) return feedback(area, 'As senhas não coincidem.'); feedback(area, 'Salvando nova senha…', ''); try { const result = await api('/api/auth/reset-password', { method: 'POST', body: JSON.stringify({ ...data, token }) }); feedback(area, result.message, 'success'); setTimeout(() => { location.href = 'login.html'; }, 1400); } catch (error) { feedback(area, error.message); } });
+if (resetPasswordForm) resetPasswordForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const area = document.querySelector('#reset-feedback') || document.querySelector('#form-feedback');
+  const data = Object.fromEntries(new FormData(resetPasswordForm));
+  const token = new URLSearchParams(location.search).get('token');
+  if (!token) return authError(area, 'Link de recuperação inválido. Solicite um novo e-mail.');
+  if (data.password !== data.confirmPassword) return authError(area, 'As senhas não coincidem.');
+  feedback(area, 'Salvando nova senha…', '');
+  aurora()?.busy(resetPasswordForm, 'Salvando nova senha...');
+  try {
+    const result = await api('/api/auth/reset-password', { method: 'POST', body: JSON.stringify({ ...data, token }) });
+    authSuccess(area, result.message);
+    setTimeout(() => { location.href = 'login.html'; }, 1400);
+  } catch (error) {
+    aurora()?.idle(resetPasswordForm);
+    authError(area, error.message);
+  }
+});
 const resendVerification = document.querySelector('#resend-verification');
 if (resendVerification) resendVerification.addEventListener('click', async () => {
   const area = document.querySelector('#form-feedback');
   const email = loginForm?.elements.email?.value.trim();
-  if (!email) return feedback(area, 'Informe o seu e-mail para reenviar a confirmação.');
+  if (!email) return authError(area, 'Informe o seu e-mail para reenviar a confirmação.');
   feedback(area, 'Enviando e-mail de confirmação…', '');
+  resendVerification.disabled = true;
   try {
     const data = await api('/api/auth/resend-verification', { method: 'POST', body: JSON.stringify({ email }) });
-    feedback(area, data.message, 'success');
-  } catch (error) { feedback(area, error.message); }
+    authSuccess(area, data.message);
+  } catch (error) {
+    authError(area, error.message);
+  } finally {
+    resendVerification.disabled = false;
+  }
 });
 
 let selectedPlan = null;
