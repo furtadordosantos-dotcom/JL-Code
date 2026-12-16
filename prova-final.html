@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prova Final | JL Code</title>
-<meta name="description" content="Prova final do JL Code: 50 questões de HTML, CSS e JavaScript, com certificado a partir de 80% de acerto.">
+<meta name="description" content="Prova final do JL Code: 40 questões sorteadas de um banco de 150 + 3 desafios práticos de HTML, CSS e JavaScript, 90 minutos, certificado a partir de 80%.">
 <link rel="stylesheet" href="style.css?v=20261216f">
-<link rel="stylesheet" href="prova-final.css?v=20261216g">
+<link rel="stylesheet" href="prova-final.css?v=20261216h">
 </head>
 <body class="exam-page exam-cyber">
 <canvas id="exam-particles" aria-hidden="true"></canvas>
@@ -27,7 +27,9 @@
       <h1>Você vai conseguir. Vai passar na prova e ser um <em>programador júnior de front-end.</em></h1>
       <p>Não desiste. Cada projeto, cada erro e cada acerto te preparam.</p>
       <div class="exam-badges">
-        <span>50 questões</span>
+        <span>40 questões sorteadas</span>
+        <span>3 desafios práticos</span>
+        <span>90 minutos</span>
         <span>HTML · CSS · JavaScript</span>
         <span>Certificado a partir de 80%</span>
         <span>Prova liberada aos 85 dias</span>
@@ -76,8 +78,8 @@
 
   <section class="exam-rules">
     <article><b>01</b><div><h2>Elegibilidade</h2><p>Exclusiva para Plano Pro com 85 dias de jornada e 3 meses pagos (6 períodos, de uma vez ou de 15 em 15 dias).</p></div></article>
-    <article><b>02</b><div><h2>Como funciona</h2><p>Você responde às 50 questões de HTML, CSS e JavaScript. A correção é feita com segurança pelo servidor.</p></div></article>
-    <article><b>03</b><div><h2>Seu certificado</h2><p>Com 80% de acerto ou mais, seu certificado é emitido com código único e página pública de validação.</p></div></article>
+    <article><b>02</b><div><h2>Como funciona</h2><p>40 questões sorteadas de um banco de 150 (teoria, 70% da nota) + 3 desafios práticos, um de cada tecnologia (30% da nota), em 90 minutos, com rascunho salvo automaticamente e correção segura no servidor.</p></div></article>
+    <article><b>03</b><div><h2>Seu certificado</h2><p>Com 80% ou mais na nota final (teoria + prática), seu certificado é emitido com código único e página pública de validação.</p></div></article>
   </section>
 
   <section class="exam-workspace" id="area-da-prova">
@@ -90,9 +92,14 @@
       <div class="eligibility-row"><span>Dias de jornada</span><div class="hud-bar"><i id="hud-days"></i></div><strong id="hud-days-label"></strong></div>
       <div class="eligibility-row"><span>Períodos pagos</span><div class="hud-bar violet"><i id="hud-periods"></i></div><strong id="hud-periods-label"></strong></div>
     </div>
+    <div id="exam-start" class="exam-start" hidden>
+      <button id="exam-start-button" class="button" type="button">Começar a prova final</button>
+      <p>Teoria 70% + prática 30% · aprovação com 80% · se atualizar a página, seu rascunho volta.</p>
+    </div>
     <section id="exam-panel" class="exam-questions" hidden>
-      <h2 id="exam-title"></h2>
+      <div class="exam-panel-head"><h2 id="exam-title"></h2><span id="exam-timer" class="exam-timer" aria-live="off">⏱ 90:00</span></div>
       <p id="exam-progress" class="exam-progress" aria-live="polite"></p>
+      <nav id="exam-map" class="exam-map" aria-label="Mapa de questões e desafios"></nav>
       <div class="hud-bar exam-hud" aria-hidden="true"><i id="exam-hud-fill"></i></div>
       <form id="exam-form"></form>
       <div class="exam-navigation">
@@ -114,7 +121,7 @@
   </section>
 </main>
 <canvas id="exam-confetti" aria-hidden="true"></canvas>
-<script src="script.js?v=20261216f"></script>
-<script src="prova-final.js?v=20261216g"></script>
+<script src="script.js?v=20261216h"></script>
+<script src="prova-final.js?v=20261216h"></script>
 </body>
 </html>
