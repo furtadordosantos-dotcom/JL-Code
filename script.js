@@ -226,8 +226,12 @@ async function loadStudent() { const greeting = document.querySelector('#student
 function showStudentAccessTime(user) {
   const target = document.querySelector('#student-access-time');
   if (!target) return;
-  if (user.plan === 'FREE' || user.paymentStatus !== 'CONFIRMED' || !user.planEndsAt) {
+  if (user.plan === 'FREE' || user.paymentStatus !== 'CONFIRMED') {
     target.textContent = 'Sem acesso ativo';
+    return;
+  }
+  if (!user.planEndsAt) {
+    target.textContent = 'Acesso sem expiração';
     return;
   }
   const endsAt = new Date(user.planEndsAt);
