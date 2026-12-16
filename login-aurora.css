@@ -6,7 +6,9 @@
     --aurora-ink:#eaf6ff; --aurora-muted:#b9d4e8; --aurora-card:rgba(8,20,38,.58);
     --aurora-line:rgba(140,230,255,.35);
   }
-  body.aurora-auth *,body.aurora-auth *::before,body.aurora-auth *::after{margin:0;padding:0;box-sizing:border-box}
+  /* Sem zerar padding aqui: "body.aurora-auth *" tem especificidade maior que
+     ".card"/".enter"/".gabriela" e apagava o respiro interno do card. */
+  body.aurora-auth *,body.aurora-auth *::before,body.aurora-auth *::after{margin:0;box-sizing:border-box}
   html:has(body.aurora-auth){height:100%}
   body.aurora-auth{
     font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
@@ -233,3 +235,21 @@ body.aurora-auth .auth-action-copy small{color:var(--aurora-muted);font-weight:5
 body.aurora-auth .row.end{justify-content:flex-end}
 body.aurora-auth [hidden]{display:none!important}
 @media (max-width:560px){body.aurora-auth .auth-actions{grid-template-columns:1fr}}
+
+/* ---------- respiro interno do card (correção do conteúdo estourado) ---------- */
+body.aurora-auth main.aurora-main{width:100%;box-sizing:border-box}
+body.aurora-auth .card{
+  width:min(430px,100%);max-width:100%;box-sizing:border-box;
+  padding:34px 34px 28px;overflow:hidden;
+}
+body.aurora-auth .card>*{min-width:0;max-width:100%}
+body.aurora-auth .gabriela{padding:11px 14px;overflow-wrap:anywhere}
+body.aurora-auth .enter{padding:16px;box-sizing:border-box}
+body.aurora-auth .badges span{padding:5px 12px}
+body.aurora-auth .field input{box-sizing:border-box;max-width:100%}
+body.aurora-auth .auth-action-card{min-width:0;box-sizing:border-box}
+body.aurora-auth .auth-action-copy{min-width:0;overflow-wrap:anywhere}
+@media (max-width:560px){
+  body.aurora-auth main.aurora-main{padding:56px 14px 28px}
+  body.aurora-auth .card{padding:26px 22px 22px;border-radius:22px}
+}
