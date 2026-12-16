@@ -1,0 +1,98 @@
+/* Prova Final — visual cyberpunk aprovado (protótipo v8). Só apresentação:
+   nenhuma regra da prova mora aqui. Escopo: body.exam-cyber */
+body.exam-cyber{position:relative;overflow-x:hidden;background:radial-gradient(circle at 82% 4%,#123d73 0,transparent 30%),radial-gradient(circle at 8% 30%,#2a1454 0,transparent 26%),radial-gradient(circle at 92% 62%,#4a1030 0,transparent 24%),#040a16;color:#eaf4ff}
+#exam-particles{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.75}
+.exam-aurora{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.exam-aurora i{position:absolute;width:56vw;height:56vw;border-radius:50%;filter:blur(90px);opacity:.32;animation:aurora-drift 18s ease-in-out infinite alternate}
+.exam-aurora i:nth-child(1){background:#0ea5e9;top:-24vw;right:-14vw}
+.exam-aurora i:nth-child(2){background:#7c3aed;top:34%;left:-26vw;animation-delay:-6s}
+.exam-aurora i:nth-child(3){background:#ec4899;bottom:-28vw;right:-10vw;animation-delay:-12s}
+@keyframes aurora-drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-4vw,3vw,0) scale(1.12)}}
+body.exam-cyber .page-nav,body.exam-cyber .exam-shell{position:relative;z-index:1}
+body.exam-cyber .exam-shell{padding-top:34px}
+/* grade em perspectiva no hero */
+body.exam-cyber .exam-hero{grid-template-columns:1.08fr .92fr;min-height:0;padding:52px 54px;border-color:#2f7fc9;background:linear-gradient(118deg,rgba(8,25,52,.94),rgba(6,16,34,.9) 55%,rgba(16,32,72,.92));box-shadow:0 30px 90px #000a,0 0 60px #0ea5e922 inset}
+body.exam-cyber .exam-hero::after{content:'';position:absolute;left:-10%;right:-10%;bottom:-46%;height:58%;background:linear-gradient(transparent,#22d3ee14),repeating-linear-gradient(90deg,#38bdf833 0 1px,transparent 1px 64px),repeating-linear-gradient(0deg,#38bdf833 0 1px,transparent 1px 40px);transform:perspective(520px) rotateX(64deg);transform-origin:bottom;pointer-events:none}
+body.exam-cyber .exam-hero h1{font-size:clamp(2.15rem,4.6vw,3.9rem);letter-spacing:-.045em;line-height:1.04;text-wrap:balance}
+body.exam-cyber .exam-hero h1 em{background:linear-gradient(92deg,#38bdf8,#a78bfa,#f472b6,#38bdf8);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gradient-slide 7s linear infinite}
+@keyframes gradient-slide{to{background-position:220% 0}}
+body.exam-cyber .exam-hero-copy{position:relative;z-index:2}
+body.exam-cyber .exam-cta{margin-top:28px;box-shadow:0 0 26px #0ea5e966}
+body.exam-cyber .exam-badges span{backdrop-filter:blur(6px)}
+/* palco holográfico da Gabriela */
+.holo-stage{position:relative;z-index:2;justify-self:center;width:min(340px,86vw);animation:holo-float 6s ease-in-out infinite}
+@keyframes holo-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.holo-panel{position:relative;margin:0;border-radius:20px;overflow:hidden;border:1px solid #38bdf8aa;box-shadow:0 0 0 1px #38bdf833,0 0 44px #0ea5e955,0 26px 60px #000c;background:#061527}
+.holo-panel img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
+.holo-name{position:absolute;top:12px;right:14px;z-index:2;font-weight:900;letter-spacing:.22em;font-size:.78rem;color:#a5f3fc;text-shadow:0 0 12px #22d3ee}
+.holo-shine{position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,#ffffff2b 48%,transparent 62%);transform:translateX(-120%);animation:shine-sweep 5.5s ease-in-out infinite;pointer-events:none}
+@keyframes shine-sweep{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.holo-ring{position:absolute;left:50%;top:56%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) rotateX(68deg)}
+.ring-a{width:118%;aspect-ratio:1;border:2px solid #38bdf866;border-top-color:#f5c451;animation:ring-spin 14s linear infinite}
+.ring-b{width:96%;aspect-ratio:1;border:1px dashed #a78bfa66;animation:ring-spin 22s linear infinite reverse}
+@keyframes ring-spin{from{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(0)}to{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(360deg)}}
+.tech-seal{position:absolute;z-index:3;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;font-weight:900;font-size:.8rem;color:#e0f2fe;background:radial-gradient(circle at 34% 28%,#155e8a,#071c33 68%);border:1px solid #38bdf8;box-shadow:0 0 22px #0ea5e988;animation:holo-float 5s ease-in-out infinite}
+.seal-html{top:16%;left:-30px}
+.seal-css{top:44%;right:-30px;animation-delay:-1.6s}
+.seal-js{bottom:20%;left:-22px;animation-delay:-3.1s}
+.speech-bubble{position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);width:min(320px,92%);padding:13px 16px;border-radius:16px;background:rgba(5,20,40,.92);border:1px solid #38bdf899;box-shadow:0 14px 36px #000b,0 0 24px #0ea5e944;backdrop-filter:blur(8px);text-align:center}
+.speech-bubble small,.agent-speech small{display:block;letter-spacing:.24em;font-size:.64rem;font-weight:900;color:#67e8f9;margin-bottom:4px}
+.speech-bubble strong{font-size:.98rem;line-height:1.35}
+body.exam-cyber .exam-hero{margin-bottom:64px}
+/* faixa da equipe: Orion e Aurora, sem sobrepor o cartaz */
+.exam-team{margin:8px 0 26px;padding:26px 28px;border-radius:22px;border:1px solid #2b4d78;background:linear-gradient(120deg,rgba(10,24,48,.88),rgba(16,12,44,.88) 55%,rgba(44,12,36,.88));box-shadow:0 24px 60px #0008;backdrop-filter:blur(8px)}
+.exam-team-title{margin:0 0 20px;text-align:center;font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:.82rem;color:#bae6fd}
+.exam-team-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.agent-card{display:flex;align-items:center;gap:20px;justify-content:center}
+.agent-card .holo-panel{width:196px;flex:0 0 auto;animation:holo-float 6.5s ease-in-out infinite}
+.agent-orion .holo-panel{border-color:#a78bfaaa;box-shadow:0 0 0 1px #a78bfa33,0 0 40px #7c3aed55,0 22px 50px #000c}
+.agent-orion .holo-name{color:#ddd6fe;text-shadow:0 0 12px #8b5cf6}
+.agent-aurora .holo-panel{border-color:#f472b6aa;box-shadow:0 0 0 1px #f472b633,0 0 40px #db277755,0 22px 50px #000c;animation-delay:-3s}
+.agent-aurora .holo-name{color:#fbcfe8;text-shadow:0 0 12px #ec4899}
+.agent-speech{max-width:230px;padding:14px 16px;border-radius:16px;background:rgba(5,18,38,.9);border:1px solid #33517a;box-shadow:0 14px 34px #0009}
+.agent-orion .agent-speech{border-color:#7c3aed88;text-align:right}
+.agent-orion .agent-speech small{color:#c4b5fd}
+.agent-aurora .agent-speech{border-color:#db277788}
+.agent-aurora .agent-speech small{color:#f9a8d4}
+.agent-speech strong{font-size:.98rem;line-height:1.4}
+body.exam-cyber .agents-celebrate .holo-panel,body.exam-cyber .agents-celebrate .holo-stage{animation:celebrate-jump .7s ease-in-out 4}
+@keyframes celebrate-jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-20px) scale(1.03)}}
+/* cards de vidro e área da prova */
+body.exam-cyber .exam-rules article{background:rgba(10,26,50,.82);border-color:#2c5a8f;box-shadow:0 16px 40px #0007;backdrop-filter:blur(8px)}
+body.exam-cyber .exam-workspace{background:rgba(8,20,42,.9);border-color:#2f6aa8;box-shadow:0 26px 70px #0009,0 0 44px #0ea5e91f inset;backdrop-filter:blur(10px)}
+body.exam-cyber #exam-status{padding:16px 18px;border-radius:14px;border:1px solid #2c5a8f;background:rgba(6,20,42,.85);color:#dbeafe}
+body.exam-cyber #exam-status a{color:#7dd3fc;font-weight:800}
+body.exam-cyber #exam-status.status-passed{border-color:#34d399;box-shadow:0 0 28px #10b98144}
+body.exam-cyber #exam-status.status-failed{border-color:#f59e0b;box-shadow:0 0 28px #f59e0b33}
+body.exam-cyber #exam-status.status-locked{border-color:#64748b}
+.exam-eligibility{display:grid;gap:12px;margin:16px 0 4px}
+.eligibility-row{display:grid;grid-template-columns:150px 1fr 92px;align-items:center;gap:14px;color:#cbd5e1;font-size:.9rem}
+.eligibility-row strong{text-align:right;color:#e0f2fe}
+.hud-bar{height:12px;border-radius:99px;background:#0b213f;border:1px solid #2c5a8f;overflow:hidden}
+.hud-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#0ea5e9,#22d3ee,#a5f3fc);box-shadow:0 0 16px #22d3ee;transition:width .8s ease}
+.hud-bar.violet i{background:linear-gradient(90deg,#7c3aed,#a78bfa,#f472b6);box-shadow:0 0 16px #a78bfa}
+.exam-hud{margin:14px 0 4px}
+body.exam-cyber .exam-question{background:rgba(8,24,48,.92);border-color:#2f6aa8;box-shadow:0 18px 44px #0008}
+body.exam-cyber .exam-question label{transition:border-color .15s,background .15s,transform .15s}
+body.exam-cyber .exam-question label:hover{transform:translateX(3px)}
+body.exam-cyber .exam-question label:has(input:checked){border-color:#22d3ee;background:#0c2f52;box-shadow:0 0 18px #0ea5e955}
+body.exam-cyber .exam-question input:focus-visible{outline:3px solid #f5c451;outline-offset:3px}
+body.exam-cyber .button:focus-visible,body.exam-cyber a:focus-visible{outline:3px solid #f5c451;outline-offset:3px}
+body.exam-cyber .certificate-flow{margin-top:26px;padding:28px;border-radius:18px;border:1px solid #f5c45188;background:linear-gradient(125deg,rgba(42,32,6,.9),rgba(10,26,50,.92));box-shadow:0 0 36px #f5c45133}
+#exam-confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+@media(max-width:900px){
+  body.exam-cyber .exam-hero{grid-template-columns:1fr;padding:34px 24px 76px;text-align:left}
+  .holo-stage{width:min(300px,84vw);margin-top:8px}
+  .seal-html{left:-8px}.seal-css{right:-8px}.seal-js{left:-4px}
+  .exam-team-grid{grid-template-columns:1fr}
+  .agent-card{flex-direction:column}
+  .agent-orion{flex-direction:column-reverse}
+  .agent-speech{max-width:320px;text-align:center!important}
+  .agent-card .holo-panel{width:168px}
+  .eligibility-row{grid-template-columns:1fr;gap:6px}
+  .eligibility-row strong{text-align:left}
+}
+@media(prefers-reduced-motion:reduce){
+  body.exam-cyber *,body.exam-cyber *::before,body.exam-cyber *::after{animation:none!important;transition:none!important}
+  #exam-particles{display:none}
+}
