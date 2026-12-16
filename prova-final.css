@@ -96,3 +96,31 @@ body.exam-cyber .certificate-flow{margin-top:26px;padding:28px;border-radius:18p
   body.exam-cyber *,body.exam-cyber *::before,body.exam-cyber *::after{animation:none!important;transition:none!important}
   #exam-particles{display:none}
 }
+
+/* Nova prova: mapa, timer, desafios práticos e resultado */
+.exam-start{margin-top:22px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.exam-start p{margin:0;opacity:.85}
+.exam-panel-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.exam-timer{font-variant-numeric:tabular-nums;font-weight:800;padding:8px 16px;border-radius:999px;border:1px solid #22d3ee88;background:rgba(8,47,73,.65);color:#a5f3fc;box-shadow:0 0 18px #22d3ee33}
+.exam-timer.is-low{border-color:#f472b6;color:#fbcfe8;box-shadow:0 0 18px #f472b655}
+.exam-map{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 20px}
+.exam-map-item{min-width:38px;height:38px;padding:0 6px;border-radius:10px;border:1px solid #38bdf866;background:rgba(2,20,40,.7);color:#bae6fd;font-weight:700;cursor:pointer;transition:transform .15s ease,background .15s ease}
+.exam-map-item:hover{transform:translateY(-2px)}
+.exam-map-item.is-done{background:linear-gradient(135deg,#0e7490,#155e75);color:#ecfeff;border-color:#22d3ee}
+.exam-map-item.is-challenge{border-color:#a78bfa88;color:#ddd6fe}
+.exam-map-item.is-challenge.is-done{background:linear-gradient(135deg,#6d28d9,#7e22ce);border-color:#c4b5fd}
+.exam-map-item.is-current{outline:3px solid #f5c451;outline-offset:2px}
+body.exam-cyber .exam-question label.is-selected{border-color:#22d3ee;background:rgba(8,145,178,.22);box-shadow:0 0 16px #22d3ee44}
+.exam-code{overflow:auto;padding:16px;border-radius:14px;border:1px solid #38bdf855;background:rgba(2,12,27,.92);color:#dbeafe;font-size:.92rem;line-height:1.55}
+.exam-challenge .tag{display:inline-block;margin-bottom:10px}
+.exam-criteria{list-style:none;padding:0;margin:10px 0 18px;display:grid;gap:8px}
+.exam-criteria li{padding:10px 14px;border-radius:10px;border:1px solid #38bdf844;background:rgba(2,20,40,.55)}
+.exam-criteria li.is-passed{border-color:#34d39988;color:#a7f3d0}
+.exam-criteria li.is-failed{border-color:#f472b688;color:#fbcfe8}
+.exam-criteria-title{font-weight:700;margin-top:18px}
+.exam-editor{width:100%;min-height:260px;box-sizing:border-box;padding:16px;border-radius:14px;border:1px solid #38bdf866;background:rgba(2,12,27,.95);color:#e0f2fe;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.95rem;line-height:1.6;resize:vertical}
+.exam-editor:focus-visible{outline:3px solid #f5c451;outline-offset:2px}
+.exam-preview{width:100%;height:320px;border:1px solid #38bdf855;border-radius:14px;background:#fff}
+.exam-final-score{font-size:1.6rem;font-weight:900}
+.exam-missing{color:#fbcfe8;font-weight:700}
+@media(max-width:900px){.exam-map-item{min-width:34px;height:34px}.exam-editor{min-height:220px}.exam-preview{height:260px}}
