@@ -559,8 +559,600 @@ async function loadExercises() {
 }
 loadExercises();
 
-function addMessage(content, role, extra = '') { const messages = document.querySelector('#chat-messages'); if (!messages) return null; const item = document.createElement('div'); item.className = `message ${role} ${extra}`; item.textContent = content; messages.append(item); messages.scrollTop = messages.scrollHeight; return item; }
-async function loadChat() { const status = document.querySelector('#ai-access-status'); if (!status) return; try { const { user } = await api('/api/auth/me'); if (user.paymentStatus !== 'CONFIRMED') { status.textContent = 'Acesso bloqueado: confirme um pagamento para usar a IA.'; return; } status.textContent = `Acesso liberado: ${user.allowedTechnologies.join(', ')}.`; const { messages } = await api('/api/ai/history'); const box = document.querySelector('#chat-messages'); box.innerHTML = ''; messages.forEach((item) => { addMessage(item.message, 'user'); addMessage(item.response, 'assistant'); }); if (!messages.length) addMessage('Olá! Sou a Gabriela. Em que posso ajudar hoje?', 'assistant'); } catch { status.textContent = 'Entre na sua conta para verificar seu acesso.'; } }
+
+/* ===== IA Gabriela: página profissional (visual aprovado) =====
+   Mesmo fluxo de sempre: /api/auth/me, /api/ai/history e POST /api/ai/chat
+   com { message }. As sugestões só preenchem/enviam a pergunta real. */
 const chatForm = document.querySelector('#chat-form');
-if (chatForm) { loadChat(); chatForm.addEventListener('submit', async (event) => { event.preventDefault(); const field = document.querySelector('#chat-text'); const message = field.value.trim(); if (!message) return; addMessage(message, 'user'); field.value = ''; const loading = addMessage('Gabriela está preparando uma explicação…', 'assistant', 'loading'); const button = document.querySelector('#send-message'); button.disabled = true; try { const { answer } = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ message }) }); loading.remove(); addMessage(answer, 'assistant'); } catch (error) { loading.textContent = error.message; loading.classList.remove('loading'); } finally { button.disabled = false; } }); }
-const clearChat = document.querySelector('#clear-chat'); if (clearChat) clearChat.addEventListener('click', () => { const messages = document.querySelector('#chat-messages'); messages.innerHTML = ''; addMessage('A conversa visual foi limpa. Seu histórico permanece salvo com segurança.', 'assistant'); });
+if (chatForm && document.querySelector('#ai-access-status')) {
+  const chatBox = document.querySelector('#chat-messages');
+  const chatField = document.querySelector('#chat-text');
+  const sendButton = document.querySelector('#send-message');
+  const accessStatus = document.querySelector('#ai-access-status');
+  const planBadge = document.querySelector('#ai-plan-badge');
+  const upgradeLink = document.querySelector('#ai-upgrade-link');
+  const moodText = document.querySelector('#ai-mood-text');
+  const suggestionsBox = document.querySelector('#ai-suggestions');
+  const historyBox = document.querySelector('#ai-history');
+  const techNote = document.querySelector('#ai-tech-note');
+  const headSubtitle = document.querySelector('#ai-head-subtitle');
+  const charCount = document.querySelector('#ai-char-count');
+  const attachButton = document.querySelector('#ai-attach-code');
+  const toast = document.querySelector('#ai-toast');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const TECH = {
+    tudo: { label: 'Tudo', access: null },
+    html: { label: 'HTML', access: 'HTML' },
+    css: { label: 'CSS', access: 'CSS' },
+    javascript: { label: 'JavaScript', access: 'JAVASCRIPT' },
+  };
+  const SUGGESTIONS = {
+    tudoPro: [
+      { text: 'Explique Flexbox com exemplo', tech: 'css' },
+      { text: 'Corrija meu código', fill: true },
+      { text: 'Monte um exercício pra mim' },
+      { text: 'Resumo da apostila de hoje' },
+    ],
+    tudoBeta: [
+      { text: 'Explique HTML semântico com exemplo', tech: 'html' },
+      { text: 'Monte um formulário acessível', tech: 'html' },
+      { text: 'Corrija meu código HTML', tech: 'html', fill: true },
+      { text: 'Exercício de HTML pra mim', tech: 'html' },
+    ],
+    html: [
+      { text: 'Explique HTML semântico com exemplo' },
+      { text: 'Monte um formulário acessível' },
+      { text: 'Corrija meu código HTML', fill: true },
+      { text: 'Exercício de HTML pra mim' },
+    ],
+    css: [
+      { text: 'Explique Flexbox com exemplo' },
+      { text: 'Como centralizar uma div?' },
+      { text: 'Monte um card bonito com CSS' },
+      { text: 'Exercício de CSS pra mim' },
+    ],
+    javascript: [
+      { text: 'Explique arrays com exemplo' },
+      { text: 'Como funciona o addEventListener?' },
+      { text: 'Corrija meu código JavaScript', fill: true },
+      { text: 'Exercício de JavaScript pra mim' },
+    ],
+  };
+  const MOODS = {
+    idle: [
+      'Vai, você consegue! Cada dúvida resolvida é um degrau pra virar programador júnior.',
+      'Você está indo muito bem. Continua perguntando sem medo!',
+      'Respira. Código se aprende um passo de cada vez — e você já deu vários.',
+      'Acredita: falta pouco pra você olhar pra trás e ver o quanto evoluiu.',
+    ],
+    thinking: 'Boa pergunta! Deixa eu montar a explicação passo a passo pra você…',
+    answered: 'Pronto! Testa o código, muda os valores e me conta o que aconteceu. Você consegue!',
+    error: 'Ops, algo travou aqui do meu lado. Respira e tenta de novo — eu continuo com você.',
+    locked: 'Essa tecnologia faz parte do Plano Pro. Quando liberar, eu te ensino ela todinha, passo a passo.',
+    cleared: 'Conversa visual limpa, histórico salvo. Bora pra próxima dúvida?',
+  };
+  const AGENT_PHRASES = {
+    orion: ['Foco no layout: um passo de cada vez.', 'Alinha, espaça, respira. Layout é ritmo.', 'Testou no celular? Responsivo é respeito pelo aluno.'],
+    aurora: ['Errou? Ótimo: é assim que aprende.', 'Cada erro no console é uma pista, não um castigo.', 'Você já sabe mais do que ontem. Continua!'],
+  };
+
+  let allowedTechs = new Set();
+  let hasAccess = false;
+  let busy = false;
+  let selectedTech = 'tudo';
+  let userName = 'Você';
+  let moodIndex = 0;
+  let toastTimer = null;
+  const historyEntries = [];
+
+  const setMood = (text) => { if (moodText) moodText.textContent = text; };
+  const nextMood = () => { setMood(MOODS.idle[moodIndex % MOODS.idle.length]); moodIndex += 1; };
+  const showToast = (text) => {
+    if (!toast) return;
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+  };
+  const scrollChat = () => { chatBox.scrollTop = chatBox.scrollHeight; };
+  const formatWhen = (value) => {
+    const date = value ? new Date(value) : new Date();
+    if (Number.isNaN(date.getTime())) return '';
+    const time = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const today = new Date();
+    const sameDay = date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth() && date.getDate() === today.getDate();
+    return sameDay ? time : `${date.toLocaleDateString('pt-BR')} · ${time}`;
+  };
+  const inferTech = (message) => {
+    const prefix = String(message || '').match(/^Sobre (HTML|CSS|JavaScript):\s*/i);
+    if (prefix) return prefix[1].toLowerCase() === 'javascript' ? 'javascript' : prefix[1].toLowerCase();
+    const text = String(message || '').toLowerCase();
+    if (/\b(css|flexbox|grid|seletor|responsiv|media query|box model)\b/.test(text)) return 'css';
+    if (/\b(javascript|dom|array|função|funcao|variável|variavel|objeto|evento|fetch|addEventListener)\b/.test(text)) return 'javascript';
+    return 'html';
+  };
+  const stripTechPrefix = (message) => String(message || '').replace(/^Sobre (HTML|CSS|JavaScript):\s*/i, '');
+
+  /* ----- Formatação segura da resposta (escape antes de qualquer marcação) ----- */
+  function highlightCode(code, lang) {
+    const store = [];
+    const keep = (html) => { store.push(html); return `\u0001${String(store.length - 1).split('').map((d) => 'abcdefghij'[Number(d)]).join('')}\u0002`; };
+    let s = escapeHtml(String(code).replace(/[\u0001\u0002]/g, ''));
+    s = s.replace(/(&lt;!--[\s\S]*?--&gt;|\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g, (m) => keep(`<span class="ai-tok-com">${m}</span>`));
+    s = s.replace(/(&quot;(?:(?!&quot;)[^\n])*?&quot;|'[^'\n]*'|`[^`\n]*`)/g, (m) => keep(`<span class="ai-tok-str">${m}</span>`));
+    if (lang === 'html') {
+      s = s.replace(/(&lt;\/?)([a-zA-Z][\w-]*)/g, (_, open, tag) => `${open}${keep(`<span class="ai-tok-tag">${tag}</span>`)}`);
+      s = s.replace(/([\w-]+)(=)/g, '<span class="ai-tok-attr">$1</span>$2');
+    } else if (lang === 'css') {
+      s = s.replace(/^(\s*)([\w-]+)(\s*:)/gm, '$1<span class="ai-tok-prop">$2</span>$3');
+      s = s.replace(/\b(\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw|s|ms)?)\b/g, '<span class="ai-tok-num">$1</span>');
+    } else if (lang === 'javascript') {
+      s = s.replace(/\b(const|let|var|function|return|if|else|for|while|new|await|async|true|false|null|undefined|of|in)\b/g, '<span class="ai-tok-kw">$1</span>');
+      s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="ai-tok-num">$1</span>');
+    }
+    return s.replace(/\u0001([a-j]+)\u0002/g, (_, key) => store[Number(key.split('').map((c) => 'abcdefghij'.indexOf(c)).join(''))] || '');
+  }
+  function normalizeLang(lang, code) {
+    const value = String(lang || '').trim().toLowerCase();
+    if (['html', 'htm', 'xml'].includes(value)) return 'html';
+    if (value === 'css') return 'css';
+    if (['js', 'javascript', 'jsx', 'ts', 'typescript'].includes(value)) return 'javascript';
+    if (value) return value.replace(/[^a-z0-9+#-]/g, '') || 'código';
+    if (/<\/?[a-z][\s\S]*>/i.test(code)) return 'html';
+    if (/[.#]?[\w-]+\s*\{[^}]*:[^}]*\}/.test(code)) return 'css';
+    if (/\b(const|let|var|function|document\.|console\.)\b/.test(code)) return 'javascript';
+    return 'código';
+  }
+  function codeBlockHtml(lang, code) {
+    const normalized = normalizeLang(lang, code);
+    const runnable = normalized === 'html' || normalized === 'css';
+    return `<div class="ai-codeblock"><div class="ai-cb-head"><span class="ai-cb-lang">${escapeHtml(normalized)}</span>`
+      + `<span class="ai-cb-actions"><button type="button" class="ai-cb-btn ai-cb-copy">Copiar</button>`
+      + (runnable ? '<button type="button" class="ai-cb-btn ai-cb-run">▶ Testar código</button>' : '')
+      + `</span></div><pre><code data-lang="${escapeHtml(normalized)}">${highlightCode(code, normalized)}</code></pre>`
+      + (runnable ? '<div class="ai-preview"><div class="ai-pv-label">PRÉVIA AO VIVO · SANDBOX</div><iframe sandbox="" title="Prévia do código"></iframe></div>' : '')
+      + '</div>';
+  }
+  function inlineFormat(raw) {
+    const store = [];
+    const keep = (html) => { store.push(html); return `\u0001${String(store.length - 1).split('').map((d) => 'abcdefghij'[Number(d)]).join('')}\u0002`; };
+    let s = escapeHtml(String(raw).replace(/[\u0001\u0002]/g, ''));
+    s = s.replace(/`([^`\n]+)`/g, (_, code) => keep(`<code class="ai-inline">${code}</code>`));
+    s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, text, url) => keep(`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`));
+    s = s.replace(/(https?:\/\/[^\s<]+)/g, (url) => {
+      const clean = url.replace(/[.,;:!?]+$/, '');
+      const tail = url.slice(clean.length);
+      return keep(`<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>`) + tail;
+    });
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    return s.replace(/\u0001([a-j]+)\u0002/g, (_, key) => store[Number(key.split('').map((c) => 'abcdefghij'.indexOf(c)).join(''))] || '');
+  }
+  function formatTextBlock(text) {
+    const lines = String(text).split('\n');
+    const out = [];
+    let paragraph = [];
+    let list = null;
+    const flushParagraph = () => {
+      if (paragraph.length) out.push(`<p>${paragraph.map(inlineFormat).join('<br>')}</p>`);
+      paragraph = [];
+    };
+    const flushList = () => {
+      if (list) out.push(`<${list.type}>${list.items.map((item) => `<li>${inlineFormat(item)}</li>`).join('')}</${list.type}>`);
+      list = null;
+    };
+    lines.forEach((line) => {
+      const trimmed = line.trim();
+      const heading = trimmed.match(/^(#{1,4})\s+(.+)$/);
+      const unordered = trimmed.match(/^[-*•]\s+(.+)$/);
+      const ordered = trimmed.match(/^\d+[.)]\s+(.+)$/);
+      const quote = trimmed.match(/^>\s?(.*)$/);
+      if (!trimmed) { flushParagraph(); flushList(); return; }
+      if (heading) {
+        flushParagraph(); flushList();
+        const level = Math.min(5, heading[1].length + 2);
+        out.push(`<h${level}>${inlineFormat(heading[2])}</h${level}>`);
+        return;
+      }
+      if (/^(-{3,}|\*{3,})$/.test(trimmed)) { flushParagraph(); flushList(); out.push('<hr>'); return; }
+      if (unordered || ordered) {
+        flushParagraph();
+        const type = unordered ? 'ul' : 'ol';
+        if (!list || list.type !== type) { flushList(); list = { type, items: [] }; }
+        list.items.push((unordered || ordered)[1]);
+        return;
+      }
+      if (quote) { flushParagraph(); flushList(); out.push(`<blockquote>${inlineFormat(quote[1])}</blockquote>`); return; }
+      flushList();
+      paragraph.push(line);
+    });
+    flushParagraph(); flushList();
+    return out.join('');
+  }
+  function formatAiMessage(content) {
+    const text = String(content ?? '').replace(/\r\n?/g, '\n');
+    const parts = [];
+    const fence = /```([^\n`]*)\n?([\s\S]*?)(?:```|$)/g;
+    let last = 0;
+    let match;
+    while ((match = fence.exec(text)) !== null) {
+      if (match.index > last) parts.push(formatTextBlock(text.slice(last, match.index)));
+      parts.push(codeBlockHtml(match[1], match[2].replace(/\n$/, '')));
+      last = fence.lastIndex;
+      if (!match[0].endsWith('```')) break;
+    }
+    if (last < text.length) parts.push(formatTextBlock(text.slice(last)));
+    return parts.join('') || '<p></p>';
+  }
+
+  /* ----- Prévia segura (iframe sandbox, sem scripts) ----- */
+  function sanitizePreviewHtml(code) {
+    return String(code)
+      .replace(/<\s*(script|iframe|object|embed|link|meta|base|title)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+      .replace(/<\s*(script|iframe|object|embed|link|meta|base)\b[^>]*\/?>/gi, '')
+      .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/\s(srcdoc|formaction)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(href|src|action)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi, '$1="#"')
+      .replace(/@import[^;]+;/gi, '');
+  }
+  function buildPreview(lang, code) {
+    if (lang === 'css') {
+      const safeCss = String(code).replace(/@import[^;]+;/gi, '').replace(/url\s*\([^)]*\)/gi, 'none').replace(/expression\s*\([^)]*\)/gi, 'none');
+      const classes = [...new Set([...safeCss.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map((m) => m[1]))].slice(0, 12);
+      const demo = classes.length
+        ? classes.map((name) => `<div class="${escapeHtml(name)}">.${escapeHtml(name)}</div>`).join('')
+        : '<div class="card"><h3>Exemplo</h3><p>Texto de exemplo para ver o estilo.</p><button>Botão</button></div>';
+      return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;margin:16px;color:#111}${safeCss}</style></head><body>${demo}</body></html>`;
+    }
+    const safe = sanitizePreviewHtml(code);
+    if (/<\s*html[\s>]/i.test(safe)) return safe;
+    return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;margin:16px;color:#111;line-height:1.5}img{max-width:100%}</style></head><body>${safe}</body></html>`;
+  }
+
+  /* ----- Mensagens ----- */
+  function addChatMessage(content, role, options = {}) {
+    const item = document.createElement('article');
+    item.className = `ai-msg ${role === 'user' ? 'ai-msg-user' : 'ai-msg-assistant'}${options.error ? ' ai-msg-error' : ''}`;
+    const avatar = document.createElement('div');
+    avatar.className = 'ai-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    if (role === 'user') avatar.textContent = (userName || 'V').trim().charAt(0).toUpperCase() || 'V';
+    const body = document.createElement('div');
+    body.className = 'ai-msg-body';
+    const meta = document.createElement('div');
+    meta.className = 'ai-msg-meta';
+    const name = document.createElement('b');
+    name.textContent = role === 'user' ? userName : 'Gabriela';
+    meta.append(name);
+    if (options.tech && TECH[options.tech]) {
+      const tag = document.createElement('span');
+      tag.className = 'ai-msg-tech';
+      tag.textContent = TECH[options.tech].label;
+      meta.append(tag);
+    }
+    const when = document.createElement('span');
+    when.textContent = formatWhen(options.date);
+    meta.append(when);
+    const bubble = document.createElement('div');
+    bubble.className = 'ai-bubble';
+    if (role === 'user') bubble.textContent = content;
+    else bubble.innerHTML = formatAiMessage(content);
+    body.append(meta, bubble);
+    item.append(avatar, body);
+    chatBox.append(item);
+    scrollChat();
+    return item;
+  }
+  function addTyping() {
+    const item = document.createElement('div');
+    item.className = 'ai-typing';
+    item.setAttribute('role', 'status');
+    item.innerHTML = '<div class="ai-avatar" aria-hidden="true"></div><span>Gabriela está digitando</span><span class="ai-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+    chatBox.append(item);
+    scrollChat();
+    return item;
+  }
+
+  /* ----- Histórico lateral (perguntas reais salvas) ----- */
+  function renderHistory() {
+    historyBox.innerHTML = '';
+    if (!historyEntries.length) {
+      historyBox.innerHTML = '<p class="ai-history-empty">Suas perguntas salvas aparecem aqui.</p>';
+      return;
+    }
+    [...historyEntries].reverse().slice(0, 10).forEach((entry) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'ai-hist-item';
+      button.dataset.tech = entry.tech;
+      const dot = document.createElement('span');
+      dot.className = 'ai-hist-dot';
+      const copy = document.createElement('span');
+      const title = document.createElement('span');
+      title.className = 'ai-hist-title';
+      title.textContent = entry.question.length > 72 ? `${entry.question.slice(0, 72)}…` : entry.question;
+      const date = document.createElement('span');
+      date.className = 'ai-hist-date';
+      date.textContent = `${TECH[entry.tech]?.label || 'HTML'} · ${formatWhen(entry.date)}`;
+      copy.append(title, date);
+      button.append(dot, copy);
+      button.addEventListener('click', () => {
+        if (entry.element && entry.element.isConnected) {
+          entry.element.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+          entry.element.classList.remove('ai-flash');
+          void entry.element.offsetWidth;
+          entry.element.classList.add('ai-flash');
+        } else {
+          chatField.value = entry.question;
+          updateComposer();
+          chatField.focus();
+          showToast('Pergunta colocada no campo — é só enviar para perguntar de novo.');
+        }
+      });
+      historyBox.append(button);
+    });
+  }
+
+  /* ----- Tecnologia e sugestões ----- */
+  const techAllowed = (tech) => tech === 'tudo' ? hasAccess : allowedTechs.has(TECH[tech].access);
+  function updateTechButtons() {
+    document.querySelectorAll('.ai-tech-btn').forEach((button) => {
+      const tech = button.dataset.tech;
+      const locked = !techAllowed(tech);
+      button.classList.toggle('active', tech === selectedTech);
+      button.classList.toggle('locked', locked);
+      button.setAttribute('aria-pressed', String(tech === selectedTech));
+      button.setAttribute('aria-disabled', String(locked));
+      const label = tech === 'tudo' ? '✦ Tudo' : TECH[tech].label;
+      button.innerHTML = `${escapeHtml(label)}${locked && tech !== 'tudo' ? ' <span class="ai-lock" aria-label="bloqueado no seu plano">🔒</span>' : ''}`;
+    });
+  }
+  function renderSuggestions() {
+    suggestionsBox.innerHTML = '';
+    let list;
+    if (selectedTech === 'tudo') list = allowedTechs.size > 1 ? SUGGESTIONS.tudoPro : SUGGESTIONS.tudoBeta;
+    else list = SUGGESTIONS[selectedTech];
+    list.forEach((suggestion) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'ai-sug';
+      button.textContent = suggestion.text;
+      button.disabled = busy || !hasAccess;
+      button.addEventListener('click', () => {
+        const tech = suggestion.tech || (selectedTech === 'tudo' ? inferTech(suggestion.text) : selectedTech);
+        if (suggestion.fill) {
+          const lang = tech === 'javascript' ? 'javascript' : tech;
+          chatField.value = `${suggestion.text}:\n\n\`\`\`${lang}\n// cole seu código aqui\n\`\`\``;
+          updateComposer();
+          chatField.focus();
+          const start = chatField.value.indexOf('// cole seu código aqui');
+          if (start >= 0) chatField.setSelectionRange(start, start + '// cole seu código aqui'.length);
+          return;
+        }
+        submitMessage(suggestion.text, tech);
+      });
+      suggestionsBox.append(button);
+    });
+  }
+  function selectTech(tech) {
+    if (!techAllowed(tech)) {
+      setMood(MOODS.locked);
+      techNote.innerHTML = `${escapeHtml(TECH[tech].label)} é liberado no Plano Pro. <a href="planos.html">Ver planos →</a>`;
+      showToast(`${TECH[tech].label} faz parte do Plano Pro.`);
+      return;
+    }
+    selectedTech = tech;
+    updateTechButtons();
+    renderSuggestions();
+    headSubtitle.textContent = tech === 'tudo'
+      ? 'Explique sua dúvida. Vou ensinar passo a passo, com código pra testar.'
+      : `Foco em ${TECH[tech].label}: explique sua dúvida que eu ensino passo a passo, com código pra testar.`;
+    techNote.textContent = tech === 'tudo'
+      ? 'Sugestões das tecnologias liberadas no seu plano.'
+      : `Suas próximas perguntas serão focadas em ${TECH[tech].label}.`;
+  }
+  document.querySelectorAll('.ai-tech-btn').forEach((button) => {
+    button.addEventListener('click', () => selectTech(button.dataset.tech));
+  });
+
+  /* ----- Composer ----- */
+  function updateComposer() {
+    charCount.textContent = `${chatField.value.length} / 4000`;
+    chatField.style.height = 'auto';
+    chatField.style.height = `${Math.min(150, chatField.scrollHeight)}px`;
+  }
+  function updateControls() {
+    sendButton.disabled = busy || !hasAccess;
+    chatField.disabled = !hasAccess;
+    attachButton.disabled = !hasAccess;
+    chatField.placeholder = hasAccess
+      ? 'Digite uma pergunta sobre programação…'
+      : 'Entre com um plano confirmado para conversar com a Gabriela…';
+    renderSuggestions();
+    updateTechButtons();
+  }
+  chatField.addEventListener('input', updateComposer);
+  chatField.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      chatForm.requestSubmit();
+    }
+  });
+  attachButton.addEventListener('click', () => {
+    const lang = selectedTech === 'tudo' ? '' : selectedTech;
+    const snippet = `\n\n\`\`\`${lang}\n// cole seu código aqui\n\`\`\`\n`;
+    const start = chatField.selectionStart ?? chatField.value.length;
+    const end = chatField.selectionEnd ?? chatField.value.length;
+    chatField.value = (chatField.value.slice(0, start) + snippet + chatField.value.slice(end)).slice(0, 4000);
+    updateComposer();
+    chatField.focus();
+    const placeholder = chatField.value.indexOf('// cole seu código aqui', start);
+    if (placeholder >= 0) chatField.setSelectionRange(placeholder, placeholder + '// cole seu código aqui'.length);
+  });
+
+  /* ----- Copiar / testar código nas respostas ----- */
+  chatBox.addEventListener('click', async (event) => {
+    const copyButton = event.target.closest('.ai-cb-copy');
+    const runButton = event.target.closest('.ai-cb-run');
+    const block = event.target.closest('.ai-codeblock');
+    if (!block) return;
+    const codeEl = block.querySelector('code');
+    const code = codeEl ? codeEl.textContent : '';
+    if (copyButton) {
+      try {
+        await navigator.clipboard.writeText(code);
+      } catch {
+        const helper = document.createElement('textarea');
+        helper.value = code;
+        document.body.append(helper);
+        helper.select();
+        document.execCommand('copy');
+        helper.remove();
+      }
+      copyButton.textContent = 'Copiado ✓';
+      showToast('Código copiado. Agora testa e mexe nos valores!');
+      setTimeout(() => { copyButton.textContent = 'Copiar'; }, 2000);
+    }
+    if (runButton) {
+      const preview = block.querySelector('.ai-preview');
+      const frame = preview?.querySelector('iframe');
+      if (!preview || !frame) return;
+      const opening = !preview.classList.contains('open');
+      if (opening) frame.srcdoc = buildPreview(codeEl?.dataset.lang || 'html', code);
+      preview.classList.toggle('open', opening);
+      runButton.textContent = opening ? 'Fechar prévia' : '▶ Testar código';
+      if (opening) setMood('Isso! Testar na hora é o jeito mais rápido de aprender. Muda um valor e testa de novo.');
+    }
+  });
+
+  /* ----- Envio (mesmo endpoint e payload de sempre) ----- */
+  async function submitMessage(rawMessage, techOverride) {
+    const message = String(rawMessage || '').trim();
+    if (!message || busy || !hasAccess) return;
+    const tech = techOverride || (selectedTech === 'tudo' ? inferTech(message) : selectedTech);
+    const payloadMessage = selectedTech !== 'tudo' && !/^Sobre (HTML|CSS|JavaScript):/i.test(message)
+      ? `Sobre ${TECH[selectedTech].label}: ${message}`
+      : message;
+    busy = true;
+    updateControls();
+    const userElement = addChatMessage(stripTechPrefix(message), 'user', { tech });
+    chatField.value = '';
+    updateComposer();
+    const typing = addTyping();
+    setMood(MOODS.thinking);
+    try {
+      const { answer } = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ message: payloadMessage }) });
+      typing.remove();
+      addChatMessage(answer, 'assistant', { tech });
+      historyEntries.push({ question: stripTechPrefix(message), tech, date: new Date().toISOString(), element: userElement });
+      renderHistory();
+      setMood(MOODS.answered);
+    } catch (error) {
+      typing.remove();
+      addChatMessage(error.message, 'assistant', { tech, error: true });
+      setMood(MOODS.error);
+    } finally {
+      busy = false;
+      updateControls();
+      chatField.focus();
+    }
+  }
+  chatForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitMessage(chatField.value);
+  });
+
+  const clearVisualChat = () => {
+    chatBox.innerHTML = '';
+    addChatMessage('A conversa visual foi limpa. Seu histórico permanece salvo com segurança.', 'assistant');
+    setMood(MOODS.cleared);
+    if (hasAccess) chatField.focus();
+  };
+  document.querySelector('#clear-chat')?.addEventListener('click', clearVisualChat);
+  document.querySelector('#ai-new-chat')?.addEventListener('click', clearVisualChat);
+
+  const navToggle = document.querySelector('.ai-nav .nav-toggle');
+  navToggle?.addEventListener('click', () => {
+    const open = document.querySelector('.ai-nav .nav-links')?.classList.contains('open');
+    navToggle.setAttribute('aria-expanded', String(Boolean(open)));
+  });
+
+  /* ----- Agentes de apoio ----- */
+  if (!reducedMotion) {
+    let phraseIndex = 0;
+    setInterval(() => {
+      phraseIndex += 1;
+      const orion = document.querySelector('#ai-orion-phrase');
+      const aurora = document.querySelector('#ai-aurora-phrase');
+      if (orion) orion.textContent = AGENT_PHRASES.orion[phraseIndex % AGENT_PHRASES.orion.length];
+      if (aurora) aurora.textContent = AGENT_PHRASES.aurora[phraseIndex % AGENT_PHRASES.aurora.length];
+    }, 9000);
+  }
+
+  /* ----- Carregamento: acesso + histórico salvo ----- */
+  async function loadChat() {
+    updateControls();
+    updateComposer();
+    let user;
+    try {
+      ({ user } = await api('/api/auth/me'));
+    } catch {
+      accessStatus.textContent = 'Entre na sua conta para verificar seu acesso.';
+      upgradeLink.href = 'login.html';
+      upgradeLink.textContent = 'Entrar na minha conta →';
+      upgradeLink.hidden = false;
+      setMood('Entra na sua conta que eu já te reconheço e a gente começa a estudar.');
+      updateControls();
+      return;
+    }
+    userName = String(user.name || 'Você').trim().split(/\s+/)[0] || 'Você';
+    if (user.plan && user.plan !== 'FREE') {
+      planBadge.textContent = user.plan === 'BETA' ? 'BETA' : 'PRO';
+      planBadge.hidden = false;
+    }
+    if (user.paymentStatus !== 'CONFIRMED') {
+      accessStatus.textContent = 'Acesso bloqueado: confirme um pagamento para usar a IA.';
+      upgradeLink.href = 'planos.html';
+      upgradeLink.textContent = 'Conhecer os planos →';
+      upgradeLink.hidden = false;
+      setMood('Assim que seu plano confirmar, eu libero as aulas e a gente estuda junto.');
+      updateControls();
+      return;
+    }
+    hasAccess = true;
+    allowedTechs = new Set(user.allowedTechnologies || []);
+    accessStatus.textContent = `Acesso liberado: ${(user.allowedTechnologies || []).join(', ')}.`;
+    if (user.plan === 'BETA') {
+      upgradeLink.href = 'planos.html';
+      upgradeLink.textContent = 'Liberar CSS e JavaScript no Plano Pro →';
+      upgradeLink.hidden = false;
+      techNote.textContent = 'No Plano Beta, a Gabriela te ensina HTML. CSS e JavaScript são do Plano Pro.';
+    }
+    updateControls();
+    try {
+      const { messages } = await api('/api/ai/history');
+      chatBox.innerHTML = '';
+      historyEntries.length = 0;
+      (messages || []).forEach((item) => {
+        const tech = inferTech(item.message);
+        const question = stripTechPrefix(item.message);
+        const userElement = addChatMessage(question, 'user', { tech, date: item.created_at });
+        addChatMessage(item.response, 'assistant', { tech, date: item.created_at });
+        historyEntries.push({ question, tech, date: item.created_at, element: userElement });
+      });
+      if (!messages?.length) {
+        addChatMessage('Olá! Sou a Gabriela. Em que posso ajudar hoje?\n\nPode perguntar uma dúvida, colar um código para eu corrigir ou pedir um exercício sob medida. Clica numa sugestão aqui embaixo ou escreve do seu jeito — eu ensino passo a passo.', 'assistant');
+      }
+      renderHistory();
+      nextMood();
+      scrollChat();
+    } catch (error) {
+      chatBox.innerHTML = '';
+      addChatMessage(`Não consegui carregar seu histórico agora (${error.message}). Você já pode perguntar normalmente.`, 'assistant', { error: true });
+      renderHistory();
+    }
+    updateControls();
+  }
+  loadChat();
+}

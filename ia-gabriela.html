@@ -1,1 +1,128 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IA Gabriela | JL Code</title><link rel="stylesheet" href="style.css?v=20261216f"></head><body class="ai-page"><nav class="nav wrap page-nav"><a class="brand" href="index.html"><span>&lt;/&gt;</span>JL Code</a><button class="nav-toggle" aria-label="Abrir menu">☰</button><div class="nav-links"><a href="index.html">Início</a><a href="planos.html">Planos</a><a href="aluno.html">Área do aluno</a><a id="logout-link" href="#">Sair</a></div></nav><main class="wrap chat-layout"><aside class="gabriela-profile"><img src="IA-Gabriela.jpg" alt="Gabriela"><p class="status"><i></i> Online</p><h1>IA Gabriela</h1><p>Sua professora virtual da JL Code</p><div id="ai-access-status" class="access-status">Verificando seu acesso…</div><a class="text-link" href="planos.html">Conhecer os planos →</a></aside><section class="chat-shell"><header><div><h2>Como posso ajudar?</h2><p>Explique sua dúvida. Vou ensinar passo a passo.</p></div><button id="clear-chat" class="icon-button" aria-label="Limpar conversa">↺</button></header><div id="chat-messages" class="messages" aria-live="polite"><div class="message assistant">Olá! Eu sou a Gabriela. Entre na sua conta com um plano confirmado para começarmos a estudar.</div></div><form id="chat-form" class="chat-input"><textarea id="chat-text" maxlength="4000" placeholder="Digite uma pergunta sobre programação…" aria-label="Sua pergunta"></textarea><button class="button" id="send-message" type="submit">Enviar <span>↑</span></button></form></section></main><script src="script.js?v=20261216f"></script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IA Gabriela | JL Code</title>
+<meta name="description" content="Converse com a IA Gabriela, sua professora virtual de HTML, CSS e JavaScript na JL Code.">
+<link rel="stylesheet" href="style.css?v=20261216f">
+<link rel="stylesheet" href="ia-gabriela.css?v=20261216i">
+</head>
+<body class="ai-page">
+<nav class="nav wrap page-nav ai-nav" aria-label="Navegação principal">
+  <a class="brand" href="index.html"><span>&lt;/&gt;</span>JL Code</a>
+  <button class="nav-toggle" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+  <div class="nav-links">
+    <a href="index.html">Início</a>
+    <a href="planos.html">Planos</a>
+    <a href="aluno.html">Área do aluno</a>
+    <a id="logout-link" href="#">Sair</a>
+  </div>
+</nav>
+
+<main class="ai-app">
+  <aside class="ai-sidebar" aria-label="Professora, tecnologia e conversas">
+    <section class="ai-glass ai-teacher">
+      <div class="ai-holo" role="img" aria-label="Gabriela, robô humanoide profissional em painel holográfico neon">
+        <div class="ai-scan" aria-hidden="true"></div>
+        <div class="ai-ring ai-ring-1" aria-hidden="true"></div>
+        <div class="ai-ring ai-ring-2" aria-hidden="true"></div>
+        <span class="ai-float-badge ai-badge-html" aria-hidden="true">HTML</span>
+        <span class="ai-float-badge ai-badge-css" aria-hidden="true">CSS</span>
+        <span class="ai-float-badge ai-badge-js" aria-hidden="true">JS</span>
+        <div class="ai-holo-name" aria-hidden="true">
+          <div class="ai-holo-title">GABRIELA</div>
+          <div class="ai-holo-subtitle">professora virtual · JL Code</div>
+        </div>
+      </div>
+      <h1>IA Gabriela <span class="ai-online"><i aria-hidden="true"></i>Online</span></h1>
+      <p class="ai-role">Sua professora virtual de front-end. Pergunte, peça correção de código ou um exercício sob medida.</p>
+      <div class="ai-access-box">
+        <span id="ai-plan-badge" class="ai-plan-badge" hidden></span>
+        <div id="ai-access-status" class="access-status" aria-live="polite">Verificando seu acesso…</div>
+        <a id="ai-upgrade-link" class="ai-upgrade-link" href="planos.html" hidden>Conhecer os planos e liberar mais tecnologias →</a>
+      </div>
+      <div class="ai-mood" aria-live="polite">
+        <small>GABRIELA DIZ</small>
+        <span id="ai-mood-text">Vai, você consegue! Cada dúvida resolvida é um degrau pra virar programador júnior.</span>
+      </div>
+    </section>
+
+    <section class="ai-glass ai-side-block" aria-label="Tecnologia da conversa">
+      <h2>Estudar agora</h2>
+      <div class="ai-tech-grid" id="ai-tech-grid">
+        <button type="button" class="ai-tech-btn active" data-tech="tudo" aria-pressed="true">✦ Tudo</button>
+        <button type="button" class="ai-tech-btn" data-tech="html" aria-pressed="false">HTML</button>
+        <button type="button" class="ai-tech-btn" data-tech="css" aria-pressed="false">CSS</button>
+        <button type="button" class="ai-tech-btn" data-tech="javascript" aria-pressed="false">JavaScript</button>
+      </div>
+      <p id="ai-tech-note" class="ai-tech-note">Escolha um foco para ver sugestões da tecnologia.</p>
+    </section>
+
+    <section class="ai-glass ai-side-block" aria-label="Conversas recentes">
+      <h2>Conversas recentes</h2>
+      <div class="ai-history" id="ai-history">
+        <p class="ai-history-empty">Suas perguntas salvas aparecem aqui.</p>
+      </div>
+      <button type="button" class="ai-new-chat" id="ai-new-chat">＋ Nova conversa</button>
+    </section>
+
+    <section class="ai-glass ai-side-block" aria-label="Agentes de apoio">
+      <h2>Equipe de apoio</h2>
+      <div class="ai-agents">
+        <div class="ai-agent ai-agent-orion">
+          <div class="ai-agent-pic" role="img" aria-label="Orion, robô violeta de apoio"></div>
+          <div class="ai-agent-info">
+            <div class="ai-agent-name">ORION</div>
+            <p class="ai-agent-phrase" id="ai-orion-phrase">Foco no layout: um passo de cada vez.</p>
+          </div>
+        </div>
+        <div class="ai-agent ai-agent-aurora">
+          <div class="ai-agent-pic" role="img" aria-label="Aurora, robô rosa de apoio"></div>
+          <div class="ai-agent-info">
+            <div class="ai-agent-name">AURORA</div>
+            <p class="ai-agent-phrase" id="ai-aurora-phrase">Errou? Ótimo: é assim que aprende.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <section class="ai-glass ai-chat" aria-label="Conversa com a IA Gabriela">
+    <header class="ai-chat-head">
+      <div class="ai-head-avatar" aria-hidden="true"></div>
+      <div class="ai-head-copy">
+        <h2>Como posso ajudar?</h2>
+        <p id="ai-head-subtitle">Explique sua dúvida. Vou ensinar passo a passo, com código pra testar.</p>
+      </div>
+      <div class="ai-head-actions">
+        <button type="button" id="clear-chat" class="ai-icon-btn" title="Limpar a conversa visual" aria-label="Limpar conversa">↺ <span>Limpar</span></button>
+      </div>
+    </header>
+
+    <div id="chat-messages" class="messages ai-messages" aria-live="polite" aria-label="Mensagens">
+      <div class="message assistant ai-plain-message">Olá! Eu sou a Gabriela. Entre na sua conta com um plano confirmado para começarmos a estudar.</div>
+    </div>
+
+    <div class="ai-suggestions" id="ai-suggestions" aria-label="Sugestões rápidas"></div>
+
+    <form id="chat-form" class="chat-input ai-composer">
+      <div class="ai-composer-box">
+        <button type="button" class="ai-tool-btn" id="ai-attach-code" title="Anexar código" aria-label="Anexar código">&lt;/&gt;</button>
+        <label class="ai-sr-only" for="chat-text">Digite sua pergunta sobre programação</label>
+        <textarea id="chat-text" rows="1" maxlength="4000" placeholder="Digite uma pergunta sobre programação…" aria-label="Sua pergunta"></textarea>
+        <button class="button ai-send-btn" id="send-message" type="submit">Enviar <span aria-hidden="true">↑</span></button>
+      </div>
+      <div class="ai-composer-foot">
+        <span><kbd>Enter</kbd> envia · <kbd>Shift</kbd>+<kbd>Enter</kbd> quebra linha</span>
+        <span>Seu histórico fica salvo na sua conta.</span>
+        <span class="ai-count" id="ai-char-count">0 / 4000</span>
+      </div>
+    </form>
+  </section>
+</main>
+
+<div class="ai-toast" id="ai-toast" role="status" aria-live="polite"></div>
+<script src="script.js?v=20261216i"></script>
+</body>
+</html>
