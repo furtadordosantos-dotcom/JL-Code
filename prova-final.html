@@ -1,1 +1,120 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prova Final | JL Code</title><link rel="stylesheet" href="style.css?v=20261216f"></head><body class="exam-page"><nav class="nav wrap page-nav"><a class="brand" href="aluno.html"><span>&lt;/&gt;</span>JL Code</a><div class="nav-links"><a href="aluno.html">Área do aluno</a><a href="apostilas.html">Apostilas</a><a href="ia-gabriela.html">IA Gabriela</a></div></nav><main class="exam-shell wrap"><section class="exam-hero"><div><p class="eyebrow">CERTIFICAÇÃO JL CODE</p><h1>Prova Final de<br><em>Programação Web</em></h1><p>Seu desafio para consolidar HTML, CSS e JavaScript — com certificado verificável ao concluir.</p><div class="exam-badges"><span>50 questões</span><span>80% de aprovação</span><span>Certificado digital</span></div></div><aside class="exam-hero-card"><span class="exam-orbit">✦</span><strong>Júnior<br>Profissional</strong><small>Trilha Pro</small></aside></section><section class="exam-rules"><article><b>01</b><div><h2>Elegibilidade</h2><p>Exclusiva para Plano Pro ativo com 85 dias de jornada e 3 meses pagos (6 períodos, de uma vez ou de 15 em 15 dias).</p></div></article><article><b>02</b><div><h2>Como funciona</h2><p>Você responde às 50 questões. A correção é feita com segurança pelo servidor.</p></div></article><article><b>03</b><div><h2>Seu certificado</h2><p>Com 80% de acerto, seu certificado recebe código único e página pública de validação.</p></div></article></section><section class="exam-workspace"><div class="exam-workspace-head"><div><p class="eyebrow">ÁREA DE AVALIAÇÃO</p><h2>Preparado para avançar?</h2></div><span class="exam-lock">🔐 Correção protegida</span></div><p class="lead" id="exam-status">Verificando os seus requisitos…</p><section id="exam-panel" class="exam-questions" hidden><h2 id="exam-title"></h2><p id="exam-progress" class="exam-progress" aria-live="polite"></p><form id="exam-form"></form><div class="exam-navigation"><button id="exam-previous" class="button button-ghost" type="button">Pergunta anterior</button><button id="exam-next" class="button" type="button">Próxima pergunta</button></div></section><section id="exam-review" class="exam-review" hidden></section><section id="certificate-flow" class="certificate-flow" hidden><p class="eyebrow">ETAPA FINAL</p><h2>Seu certificado está pronto para ser emitido</h2><p>Digite seu nome completo exatamente como deseja que ele apareça em dourado no certificado oficial.</p><form id="certificate-form"><label for="certificate-full-name">Nome completo</label><input id="certificate-full-name" name="fullName" minlength="5" maxlength="120" autocomplete="name" required placeholder="Ex.: Juliano Lucas da Silva"><button class="button" type="submit">Prosseguir e emitir certificado</button></form></section></section></main><script src="script.js?v=20261216f"></script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prova Final | JL Code</title>
+<meta name="description" content="Prova final do JL Code: 50 questões de HTML, CSS e JavaScript, com certificado a partir de 80% de acerto.">
+<link rel="stylesheet" href="style.css?v=20261216f">
+<link rel="stylesheet" href="prova-final.css?v=20261216g">
+</head>
+<body class="exam-page exam-cyber">
+<canvas id="exam-particles" aria-hidden="true"></canvas>
+<div class="exam-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<nav class="nav wrap page-nav">
+  <a class="brand" href="aluno.html"><span>&lt;/&gt;</span>JL Code</a>
+  <div class="nav-links">
+    <a href="aluno.html">Área do aluno</a>
+    <a href="apostilas.html">Apostilas</a>
+    <a href="exercicios.html">Exercícios</a>
+    <a href="ia-gabriela.html">IA Gabriela</a>
+  </div>
+</nav>
+<main class="exam-shell wrap">
+  <section class="exam-hero">
+    <div class="exam-hero-copy">
+      <p class="eyebrow">CERTIFICAÇÃO JL CODE · PROVA FINAL</p>
+      <h1>Você vai conseguir. Vai passar na prova e ser um <em>programador júnior de front-end.</em></h1>
+      <p>Não desiste. Cada projeto, cada erro e cada acerto te preparam.</p>
+      <div class="exam-badges">
+        <span>50 questões</span>
+        <span>HTML · CSS · JavaScript</span>
+        <span>Certificado a partir de 80%</span>
+        <span>Prova liberada aos 85 dias</span>
+      </div>
+      <a class="button exam-cta" href="#area-da-prova">Ir para a prova final ↓</a>
+    </div>
+    <div class="holo-stage" id="gabriela-stage">
+      <div class="holo-ring ring-a" aria-hidden="true"></div>
+      <div class="holo-ring ring-b" aria-hidden="true"></div>
+      <figure class="holo-panel holo-gabriela">
+        <span class="holo-name">GABRIELA</span>
+        <img src="assets/gabriela.webp" alt="Gabriela, robô humanoide profissional em painel holográfico neon" width="720" height="1280" fetchpriority="high">
+        <span class="holo-shine" aria-hidden="true"></span>
+      </figure>
+      <span class="tech-seal seal-html" aria-hidden="true">HTML</span>
+      <span class="tech-seal seal-css" aria-hidden="true">CSS</span>
+      <span class="tech-seal seal-js" aria-hidden="true">JS</span>
+      <div class="speech-bubble" aria-live="polite">
+        <small>GABRIELA</small>
+        <strong id="gabriela-speech">Vai, você consegue! Eu tô aqui com você até o certificado.</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="exam-team" aria-label="A equipe da Gabriela torcendo por você">
+    <p class="exam-team-title">A equipe da Gabriela torcendo por você</p>
+    <div class="exam-team-grid">
+      <article class="agent-card agent-orion">
+        <div class="agent-speech"><small>ORION</small><strong data-agent-speech="orion">Respira. Você estudou pra isso.</strong></div>
+        <figure class="holo-panel">
+          <span class="holo-name">ORION</span>
+          <img src="assets/orion.webp" alt="Orion, robô humanoide violeta em painel holográfico" width="720" height="1280" loading="lazy">
+          <span class="holo-shine" aria-hidden="true"></span>
+        </figure>
+      </article>
+      <article class="agent-card agent-aurora">
+        <figure class="holo-panel">
+          <span class="holo-name">AURORA</span>
+          <img src="assets/aurora.webp" alt="Aurora, robô humanoide rosa em painel holográfico" width="720" height="1280" loading="lazy">
+          <span class="holo-shine" aria-hidden="true"></span>
+        </figure>
+        <div class="agent-speech"><small>AURORA</small><strong data-agent-speech="aurora">Acredita! Falta pouco pra você se formar.</strong></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="exam-rules">
+    <article><b>01</b><div><h2>Elegibilidade</h2><p>Exclusiva para Plano Pro com 85 dias de jornada e 3 meses pagos (6 períodos, de uma vez ou de 15 em 15 dias).</p></div></article>
+    <article><b>02</b><div><h2>Como funciona</h2><p>Você responde às 50 questões de HTML, CSS e JavaScript. A correção é feita com segurança pelo servidor.</p></div></article>
+    <article><b>03</b><div><h2>Seu certificado</h2><p>Com 80% de acerto ou mais, seu certificado é emitido com código único e página pública de validação.</p></div></article>
+  </section>
+
+  <section class="exam-workspace" id="area-da-prova">
+    <div class="exam-workspace-head">
+      <div><p class="eyebrow">ÁREA DE AVALIAÇÃO</p><h2>Preparado para avançar?</h2></div>
+      <span class="exam-lock">🔐 Correção protegida</span>
+    </div>
+    <p class="lead" id="exam-status">Verificando os seus requisitos…</p>
+    <div id="exam-eligibility" class="exam-eligibility" hidden>
+      <div class="eligibility-row"><span>Dias de jornada</span><div class="hud-bar"><i id="hud-days"></i></div><strong id="hud-days-label"></strong></div>
+      <div class="eligibility-row"><span>Períodos pagos</span><div class="hud-bar violet"><i id="hud-periods"></i></div><strong id="hud-periods-label"></strong></div>
+    </div>
+    <section id="exam-panel" class="exam-questions" hidden>
+      <h2 id="exam-title"></h2>
+      <p id="exam-progress" class="exam-progress" aria-live="polite"></p>
+      <div class="hud-bar exam-hud" aria-hidden="true"><i id="exam-hud-fill"></i></div>
+      <form id="exam-form"></form>
+      <div class="exam-navigation">
+        <button id="exam-previous" class="button button-ghost" type="button">Pergunta anterior</button>
+        <button id="exam-next" class="button" type="button">Próxima pergunta</button>
+      </div>
+    </section>
+    <section id="exam-review" class="exam-review" hidden></section>
+    <section id="certificate-flow" class="certificate-flow" hidden>
+      <p class="eyebrow">ETAPA FINAL</p>
+      <h2>Seu certificado está pronto para ser emitido</h2>
+      <p>Digite seu nome completo exatamente como deseja que ele apareça em dourado no certificado oficial.</p>
+      <form id="certificate-form">
+        <label for="certificate-full-name">Nome completo</label>
+        <input id="certificate-full-name" name="fullName" minlength="5" maxlength="120" autocomplete="name" required placeholder="Ex.: Juliano Lucas da Silva">
+        <button class="button" type="submit">Prosseguir e emitir certificado</button>
+      </form>
+    </section>
+  </section>
+</main>
+<canvas id="exam-confetti" aria-hidden="true"></canvas>
+<script src="script.js?v=20261216f"></script>
+<script src="prova-final.js?v=20261216g"></script>
+</body>
+</html>
