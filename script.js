@@ -223,7 +223,7 @@ loadCertificateValidation();
 async function loadPublicCertificate(){const status=document.querySelector('#public-certificate-status');if(!status)return;const code=new URLSearchParams(location.search).get('code');if(!code){status.textContent='Informe um código de certificado válido.';return}try{const {certificate:c}=await api(`/api/certificates/${encodeURIComponent(code)}`),fullName=String(c.name||'').trim().replace(/\s+/g,' '),parts=fullName.split(' ').filter(Boolean),displayName=parts.length>1?`${parts[0]} ${parts.at(-1)}`:fullName,validation=`${location.origin}/validar-certificado.html?code=${encodeURIComponent(c.code)}`;document.querySelector('#public-certificate-name').textContent=displayName;document.querySelector('#public-certificate-course').textContent=c.course;document.querySelector('#public-certificate-level').textContent=`TRILHA PROFISSIONAL · ${c.level}`;document.querySelector('#public-certificate-date').textContent=new Date(c.completedAt).toLocaleDateString('pt-BR');document.querySelector('#public-certificate-hours').textContent=`${c.trainingDays} dias de estudo`;document.querySelector('#public-certificate-score').textContent=`Aprovado (${c.scorePercent}%)`;document.querySelector('#public-certificate-code').textContent=c.code;const qr=document.querySelector('#public-certificate-qr');qr.crossOrigin='anonymous';qr.src=`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(validation)}`;document.querySelector('#public-certificate-qr-link').href=validation;document.querySelector('#back-to-validation').href=validation;document.querySelector('#public-certificate-document').hidden=false;document.querySelector('#public-certificate-actions').hidden=false;status.textContent='Certificado verificado. Use o botão abaixo para baixar o PDF oficial.';document.querySelector('#download-public-certificate').addEventListener('click',async(event)=>{try{await downloadCertificatePdf('#public-certificate-document',`certificado-jl-code-${c.code}.pdf`,event.currentTarget,status)}catch(error){status.textContent=error.message}})}catch(e){status.textContent=e.message}}
 loadPublicCertificate();
 
-async function loadStudent() { const greeting = document.querySelector('#student-greeting'); if (!greeting) return; try { const { user, accesses } = await api('/api/student'); greeting.textContent = `Olá, ${user.name.split(' ')[0]}!`; document.querySelector('#student-plan').textContent = user.plan === 'FREE' ? 'Sem plano' : `Plano ${user.plan === 'BETA' ? 'Beta' : 'Pro'}`; document.querySelector('#student-status').textContent = user.paymentStatus === 'CONFIRMED' ? 'Acesso liberado' : 'Aguardando pagamento'; const active = new Set(accesses.filter((a) => a.status === 'ACTIVE').map((a) => a.technology)); const container = document.querySelector('#student-courses'); container.innerHTML = ['HTML', 'CSS', 'JAVASCRIPT'].map((technology) => { const unlocked = active.has(technology); return `<article class="student-course ${unlocked ? '' : 'locked'}"><div class="course-icon">${unlocked ? '✓' : '🔒'}</div><h3>${technology === 'JAVASCRIPT' ? 'JavaScript' : technology}</h3><p>${unlocked ? 'Aulas, apostilas, exercícios e projetos disponíveis.' : technology === 'HTML' ? 'Assine um plano para liberar este curso.' : 'Disponível no Plano Pro.'}</p></article>`; }).join(''); } catch { location.href = 'login.html'; } }
+async function loadStudent() { const greeting = document.querySelector('#student-greeting'); if (!greeting) return; try { const { user, accesses } = await api('/api/student'); greeting.textContent = `Olá, ${user.name.split(' ')[0]}!`; document.querySelector('#student-plan').textContent = user.plan === 'FREE' ? 'Sem plano' : `Plano ${user.plan === 'BETA' ? 'Beta' : 'Pro'}`; document.querySelector('#student-status').textContent = user.paymentStatus === 'CONFIRMED' ? 'Acesso liberado' : 'Aguardando pagamento'; const active = new Set(accesses.filter((a) => a.status === 'ACTIVE').map((a) => a.technology)); const container = document.querySelector('#student-courses'); container.innerHTML = ['HTML', 'CSS', 'JAVASCRIPT'].map((technology) => { const unlocked = active.has(technology); return `<article class="student-course ${unlocked ? '' : 'locked'}"><div class="course-icon">${unlocked ? '✓' : '🔒'}</div><h3>${technology === 'JAVASCRIPT' ? 'JavaScript' : technology}</h3><p>${unlocked ? 'Aulas, apostilas, exercícios e projetos disponíveis.' : technology === 'HTML' ? 'Assine um plano para liberar este curso.' : 'Disponível no Plano Pro.'}</p></article>`; }).join(''); const summaryBox=document.querySelector('#student-exercise-summary'); if(summaryBox){ try{ const data=await api('/api/exercises/summary'); summaryBox.textContent=data.proAccess&&data.summary?`⭐ ${data.summary.points} pontos · 🔥 ${data.summary.streak} dia(s) seguidos · ${data.summary.completed}/${data.summary.total} exercícios concluídos`:'Exercícios interativos com correção automática são exclusivos do Plano Pro.'; }catch{ summaryBox.textContent='Abra Exercícios para praticar com correção automática.'; } } } catch { location.href = 'login.html'; } }
 function showStudentAccessTime(user) {
   const target = document.querySelector('#student-access-time');
   if (!target) return;
@@ -287,27 +287,349 @@ async function loadApostilas() {
 loadApostilas();
 
 const escapeCode = (value) => String(value).replace(/[&<>]/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[char]));
+
+/* ===== Exercícios profissionais: trilha, correção automática e progresso =====
+   Decisão de produto: status é apenas visual (concluído / atual / disponível).
+   Nenhum exercício é travado por ordem: o aluno pode pular e revisar o tema
+   que quiser; a trilha apenas sugere o próximo passo. */
+const EXERCISE_TECH_LABEL = { HTML: 'HTML', CSS: 'CSS', JAVASCRIPT: 'JavaScript' };
+const EXERCISE_TYPE_LABEL = { code: 'Código com correção automática', quiz: 'Múltipla escolha', fill: 'Completar lacunas', order: 'Ordenar código' };
+const EXERCISE_LEVELS = ['Básico', 'Intermediário', 'Avançado', 'Profissional', 'Preparação para prova'];
+
+function exerciseHarnessSource(exerciseId, tests) {
+  const payload = JSON.stringify({ exerciseId, tests }).replace(/</g, '\\u003c');
+  return `<script>
+(function () {
+  var payload = ${payload};
+  function norm(v) { return String(v == null ? '' : v).replace(/\\s+/g, ' ').trim(); }
+  function deepEq(a, b) {
+    if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
+    if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every(function (v, i) { return deepEq(v, b[i]); });
+    if (a && b && typeof a === 'object' && typeof b === 'object') {
+      var ka = Object.keys(a), kb = Object.keys(b);
+      return ka.length === kb.length && ka.every(function (k) { return deepEq(a[k], b[k]); });
+    }
+    return a === b;
+  }
+  async function runCheck(check) {
+    var els, el;
+    switch (check.kind) {
+      case 'exists': return !!document.querySelector(check.selector);
+      case 'count':
+        els = document.querySelectorAll(check.selector);
+        if (check.equals != null) return els.length === check.equals;
+        if (check.min != null && els.length < check.min) return false;
+        if (check.max != null && els.length > check.max) return false;
+        return true;
+      case 'text':
+        el = document.querySelector(check.selector);
+        if (!el) return false;
+        return check.equals != null ? norm(el.textContent) === norm(check.equals) : norm(el.textContent).includes(norm(check.includes));
+      case 'attr':
+        el = document.querySelector(check.selector);
+        if (!el) return false;
+        if (check.exists) return el.hasAttribute(check.name);
+        var v = el.getAttribute(check.name);
+        if (v == null) return false;
+        return check.equals != null ? v === check.equals : v.includes(check.includes);
+      case 'style':
+        el = document.querySelector(check.selector);
+        if (!el) return false;
+        var sv = getComputedStyle(el)[check.property] || '';
+        return check.equals != null ? sv === check.equals : sv.includes(check.includes);
+      case 'class':
+        el = document.querySelector(check.selector);
+        return !!el && el.classList.contains(check.name);
+      case 'value':
+        el = document.querySelector(check.selector);
+        return !!el && String(el.value) === String(check.equals);
+      case 'code':
+        var src = window.__jlStudentCode || '';
+        return check.matches ? new RegExp(check.matches, check.flags || '').test(src) : src.includes(check.includes);
+      case 'notCode':
+        return !(window.__jlStudentCode || '').includes(check.includes);
+      case 'fn':
+        var fn = window[check.name];
+        if (typeof fn !== 'function') return false;
+        return deepEq(fn.apply(null, check.args || []), check.expected);
+      case 'expr':
+        return deepEq(eval(check.expression), check.expected);
+      case 'clickText':
+        var btn = document.querySelector(check.click);
+        if (!btn) return false;
+        btn.click();
+        await new Promise(function (resolve) { setTimeout(resolve, 300); });
+        el = document.querySelector(check.selector);
+        return !!el && norm(el.textContent).includes(norm(check.includes));
+      case 'storage':
+        try {
+          var stored = localStorage.getItem(check.key);
+          return stored != null && (check.includes == null || stored.includes(check.includes));
+        } catch (e) { return false; }
+      default: return false;
+    }
+  }
+  async function finish() {
+    var results = [];
+    for (var i = 0; i < payload.tests.length; i++) {
+      try { results.push(!!(await runCheck(payload.tests[i].check))); } catch (e) { results.push(false); }
+    }
+    parent.postMessage({ source: 'jl-exercise-result', exerciseId: payload.exerciseId, results: results }, '*');
+  }
+  if (document.readyState === 'complete') setTimeout(finish, 350);
+  else window.addEventListener('load', function () { setTimeout(finish, 350); });
+})();
+<\/script>`;
+}
+
 async function loadExercises() {
   const list = document.querySelector('#exercises-list');
   if (!list) return;
+  const dashboard = document.querySelector('#exercises-dashboard');
+  const workspace = document.querySelector('#exercises-workspace');
+  let exercises = [];
+  let progress = {};
+  let summary = { points: 0, streak: 0, completed: 0, total: 0 };
+  let filter = { technology: 'all', level: 'all', type: 'all', status: 'all', search: '' };
+  let currentId = null;
+  let session = { hintsUsed: 0, failedAttempts: 0 };
+
+  const progressOf = (id) => progress[id] || { attempts: 0, hintsUsed: 0, completed: false, points: 0 };
+  const techLabel = (t) => EXERCISE_TECH_LABEL[t] || t;
+
+  function renderDashboard() {
+    const byTech = ['HTML', 'CSS', 'JAVASCRIPT'].map((tech) => {
+      const items = exercises.filter((e) => e.technology === tech);
+      const done = items.filter((e) => progressOf(e.id).completed).length;
+      const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+      const current = items.find((e) => !progressOf(e.id).completed);
+      return `<article class="exercise-stat"><span class="tag">${techLabel(tech)} · PRO</span><h3>${done} de ${items.length} concluídos</h3><div class="exercise-bar"><i style="width:${pct}%"></i></div><p>${current ? `Próximo: ${escapeHtml(current.title)} (${escapeHtml(current.level)})` : 'Trilha concluída. Parabéns!'}</p></article>`;
+    }).join('');
+    dashboard.innerHTML = `<div class="exercise-dashboard">${byTech}<article class="exercise-stat"><span class="tag">SEU PROGRESSO</span><h3>⭐ ${summary.points} pontos · 🔥 ${summary.streak} ${summary.streak === 1 ? 'dia' : 'dias'} seguidos</h3><p>${summary.completed} de ${summary.total} exercícios concluídos. Pratique um pouco todo dia para manter a sequência.</p></article></div>`;
+  }
+
+  function stateOf(exercise) {
+    if (progressOf(exercise.id).completed) return 'done';
+    const firstOpen = exercises.find((e) => e.technology === exercise.technology && !progressOf(e.id).completed);
+    return firstOpen && firstOpen.id === exercise.id ? 'now' : 'todo';
+  }
+
+  function renderList() {
+    const chips = (group, values) => values.map(([value, label]) => `<button type="button" class="exercise-chip ${filter[group] === value ? 'on' : ''}" data-filter-group="${group}" data-filter-value="${escapeHtml(value)}">${escapeHtml(label)}</button>`).join('');
+    const visible = exercises.filter((e) => {
+      if (filter.technology !== 'all' && e.technology !== filter.technology) return false;
+      if (filter.level !== 'all' && e.level !== filter.level) return false;
+      if (filter.type !== 'all' && e.type !== filter.type) return false;
+      if (filter.status === 'done' && !progressOf(e.id).completed) return false;
+      if (filter.status === 'open' && progressOf(e.id).completed) return false;
+      if (filter.search && !`${e.title} ${e.description} ${e.goal}`.toLowerCase().includes(filter.search)) return false;
+      return true;
+    });
+    let html = `<div class="exercise-filters">${chips('technology', [['all', 'Todas'], ['HTML', 'HTML'], ['CSS', 'CSS'], ['JAVASCRIPT', 'JavaScript']])}${chips('level', [['all', 'Todos os níveis'], ...EXERCISE_LEVELS.map((l) => [l, l])])}${chips('type', [['all', 'Todos os formatos'], ...Object.entries(EXERCISE_TYPE_LABEL)])}${chips('status', [['all', 'Todos'], ['open', 'A fazer'], ['done', 'Concluídos']])}<input class="exercise-search" id="exercise-search" type="search" placeholder="Buscar exercício…" value="${escapeHtml(filter.search)}"></div>`;
+    if (!visible.length) html += '<p class="exercise-status">Nenhum exercício com esses filtros. Limpe a busca ou escolha outra combinação.</p>';
+    for (const tech of ['HTML', 'CSS', 'JAVASCRIPT']) {
+      const techItems = visible.filter((e) => e.technology === tech);
+      if (!techItems.length) continue;
+      html += `<h2 class="exercise-group-title">${techLabel(tech)}</h2><p class="exercise-group-sub">${techItems.filter((e) => progressOf(e.id).completed).length} de ${techItems.length} concluídos nesta visão</p>`;
+      for (const level of EXERCISE_LEVELS) {
+        const items = techItems.filter((e) => e.level === level);
+        if (!items.length) continue;
+        html += `<h3>${escapeHtml(level)}</h3>` + items.map((e) => {
+          const state = stateOf(e);
+          const icon = state === 'done' ? '✓' : state === 'now' ? '▶' : '•';
+          return `<button type="button" class="exercise-trail-item ${currentId === e.id ? 'active' : ''}" data-open-exercise="${escapeHtml(e.id)}"><span class="exercise-state ${state}">${icon}</span><span><strong>${escapeHtml(e.title)}</strong><small>${techLabel(e.technology)} · ${escapeHtml(e.level)} · ${escapeHtml(EXERCISE_TYPE_LABEL[e.type] || e.type)}${progressOf(e.id).attempts ? ` · ${progressOf(e.id).attempts} tentativa(s)` : ''}</small></span><span class="exercise-points">${e.points} pts</span></button>`;
+        }).join('');
+      }
+    }
+    list.innerHTML = html;
+    list.querySelectorAll('[data-filter-group]').forEach((button) => button.addEventListener('click', () => {
+      filter[button.dataset.filterGroup] = button.dataset.filterValue;
+      renderList();
+    }));
+    const search = list.querySelector('#exercise-search');
+    search.addEventListener('input', () => { filter.search = search.value.trim().toLowerCase(); const pos = search.selectionStart; renderList(); const next = list.querySelector('#exercise-search'); next.focus(); next.setSelectionRange(pos, pos); });
+    list.querySelectorAll('[data-open-exercise]').forEach((button) => button.addEventListener('click', () => openExercise(button.dataset.openExercise, true)));
+  }
+
+  async function saveProgress(exercise, completed) {
+    try {
+      const data = await api('/api/exercises/progress', { method: 'POST', body: JSON.stringify({ exerciseId: exercise.id, completed, hintsUsed: session.hintsUsed }) });
+      progress[exercise.id] = data.progress;
+      summary = data.summary;
+      renderDashboard();
+      renderList();
+      return data;
+    } catch { return null; }
+  }
+
+  function solutionButtonHtml(exercise) {
+    const p = progressOf(exercise.id);
+    const unlocked = p.completed || p.attempts >= 3 || session.failedAttempts >= 3;
+    return `<button type="button" class="button button-small" id="exercise-solution-btn" ${unlocked ? '' : 'disabled title="Conclua o exercício ou tente 3 vezes para liberar o gabarito"'}>Ver gabarito comentado</button>${unlocked ? '' : '<span class="exercise-status">Gabarito libera ao concluir ou após 3 tentativas.</span>'}`;
+  }
+
+  function wireSolution(exercise) {
+    const button = workspace.querySelector('#exercise-solution-btn');
+    if (!button || button.disabled) return;
+    button.addEventListener('click', async () => {
+      try {
+        const data = await api(`/api/exercises/${encodeURIComponent(exercise.id)}/solution`);
+        const box = workspace.querySelector('#exercise-solution');
+        box.innerHTML = `<div class="exercise-solution">${data.solution ? `<pre>${escapeCode(data.solution)}</pre>` : ''}<p>${escapeHtml(data.solutionNote || data.explanation || '')}</p></div>`;
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (error) { workspace.querySelector('#exercise-feedback').innerHTML = `<div class="exercise-feedback no">${escapeHtml(error.message)}</div>`; }
+    });
+  }
+
+  function feedbackHtml(ok, title, text) {
+    return `<div class="exercise-feedback ${ok ? 'ok' : 'no'}"><strong>${escapeHtml(title)}</strong> ${escapeHtml(text)}</div>`;
+  }
+
+  function openExercise(id, scroll) {
+    const exercise = exercises.find((e) => e.id === id);
+    if (!exercise) return;
+    currentId = id;
+    session = { hintsUsed: 0, failedAttempts: 0 };
+    const p = progressOf(id);
+    const header = `<span class="tag">${techLabel(exercise.technology)} · ${escapeHtml(exercise.level)} · ${exercise.points} PTS</span><h2>${escapeHtml(exercise.title)}</h2><p>${escapeHtml(exercise.description)}</p><div class="exercise-meta"><span>${escapeHtml(EXERCISE_TYPE_LABEL[exercise.type] || exercise.type)}</span>${p.completed ? '<span>✓ Concluído</span>' : ''}${exercise.apostilaSlug ? `<a class="text-link" href="visualizar-apostila.html?slug=${encodeURIComponent(exercise.apostilaSlug)}">Revisar na apostila ${escapeHtml(exercise.apostilaSlug)}</a>` : ''}</div><div class="exercise-goal"><strong>Seu desafio</strong><span>${escapeHtml(exercise.goal)}</span></div>`;
+    const hintsArea = `<div class="exercise-actions"><button type="button" class="button button-small" id="exercise-hint-btn">💡 Pedir dica (<span id="exercise-hint-count">0</span>/${exercise.hints.length})</button>${solutionButtonHtml(exercise)}</div><div id="exercise-hints"></div><div id="exercise-feedback"></div><div id="exercise-solution"></div>`;
+    let body = '';
+    if (exercise.type === 'code') {
+      body = `<div class="exercise-split"><div><label class="exercise-editor-label" for="exercise-editor">Seu código</label><textarea class="exercise-editor" id="exercise-editor" spellcheck="false">${escapeCode(exercise.starterCode)}</textarea><div class="exercise-actions"><button type="button" class="button button-small" id="exercise-run">▶ Executar e testar</button><button type="button" class="button button-small" id="exercise-reset">Recomeçar</button><span class="exercise-status" id="exercise-run-status">Edite o código e execute para ver a correção.</span></div></div><div><span class="exercise-editor-label">Resultado</span><iframe title="Prévia do exercício" sandbox="allow-scripts" class="exercise-preview" id="exercise-preview"></iframe><span class="exercise-editor-label">Critérios de correção</span><ul class="exercise-checks" id="exercise-checks"><li>Execute o código para ver a correção automática, critério a critério.</li></ul></div></div>`;
+    } else if (exercise.type === 'quiz') {
+      body = `<div id="exercise-options">${exercise.options.map((option, index) => `<button type="button" class="exercise-option" data-option="${index}">${escapeHtml(option)}</button>`).join('')}</div>`;
+    } else if (exercise.type === 'fill') {
+      const parts = exercise.template.split(/\{\{(\d+)\}\}/);
+      let rendered = '';
+      for (let i = 0; i < parts.length; i += 1) {
+        if (i % 2 === 0) rendered += escapeCode(parts[i]);
+        else rendered += `<input class="exercise-blank" data-blank="${Number(parts[i]) - 1}" aria-label="Lacuna ${parts[i]}" autocomplete="off" spellcheck="false">`;
+      }
+      body = `<div class="exercise-fill-code">${rendered}</div><div class="exercise-actions"><button type="button" class="button button-small" id="exercise-check-fill">Conferir respostas</button></div>`;
+    } else if (exercise.type === 'order') {
+      body = `<div id="exercise-order-lines"></div><div class="exercise-actions"><button type="button" class="button button-small" id="exercise-check-order">Conferir ordem</button></div>`;
+    }
+    workspace.innerHTML = `<article class="exercise-card" id="exercise-workspace-card">${header}${body}${hintsArea}</article>`;
+    renderList();
+    if (scroll) workspace.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    workspace.querySelector('#exercise-hint-btn').addEventListener('click', () => {
+      if (session.hintsUsed >= exercise.hints.length) return;
+      const div = document.createElement('div');
+      div.className = 'exercise-hint';
+      div.textContent = `Dica ${session.hintsUsed + 1}: ${exercise.hints[session.hintsUsed]}`;
+      workspace.querySelector('#exercise-hints').append(div);
+      session.hintsUsed += 1;
+      workspace.querySelector('#exercise-hint-count').textContent = session.hintsUsed;
+    });
+    wireSolution(exercise);
+
+    const finishAttempt = async (ok, okTitle, okText, failTitle, failText) => {
+      if (!ok) session.failedAttempts += 1;
+      await saveProgress(exercise, ok);
+      workspace.querySelector('#exercise-feedback').innerHTML = feedbackHtml(ok, ok ? okTitle : failTitle, ok ? okText : failText);
+      const actions = workspace.querySelector('#exercise-solution-btn');
+      if (actions && (ok || progressOf(exercise.id).attempts >= 3 || session.failedAttempts >= 3)) {
+        actions.disabled = false;
+        actions.removeAttribute('title');
+        wireSolution(exercise);
+      }
+    };
+
+    if (exercise.type === 'code') {
+      const editor = workspace.querySelector('#exercise-editor');
+      const preview = workspace.querySelector('#exercise-preview');
+      preview.srcdoc = exercise.starterCode;
+      editor.addEventListener('keydown', (event) => {
+        if (event.key !== 'Tab') return;
+        event.preventDefault();
+        const start = editor.selectionStart;
+        editor.setRangeText('  ', start, editor.selectionEnd, 'end');
+      });
+      workspace.querySelector('#exercise-reset').addEventListener('click', () => { editor.value = exercise.starterCode; preview.srcdoc = exercise.starterCode; });
+      workspace.querySelector('#exercise-run').addEventListener('click', () => {
+        const code = editor.value;
+        workspace.querySelector('#exercise-run-status').textContent = 'Executando e corrigindo…';
+        const onMessage = async (event) => {
+          if (event.source !== preview.contentWindow) return;
+          if (!event.data || event.data.source !== 'jl-exercise-result' || event.data.exerciseId !== exercise.id) return;
+          window.removeEventListener('message', onMessage);
+          const results = event.data.results || [];
+          const passed = results.filter(Boolean).length;
+          workspace.querySelector('#exercise-checks').innerHTML = exercise.tests.map((test, index) => `<li class="${results[index] ? 'pass' : 'fail'}">${results[index] ? '✓' : '✗'} ${escapeHtml(test.label)}</li>`).join('');
+          const ok = passed === exercise.tests.length;
+          workspace.querySelector('#exercise-run-status').textContent = ok ? 'Todos os critérios passaram.' : `${passed} de ${exercise.tests.length} critérios passaram.`;
+          await finishAttempt(ok, '🎉 Exercício concluído!', `Todos os critérios passaram. +${exercise.points} pontos salvos no seu progresso.`, `Quase lá: ${passed} de ${exercise.tests.length} critérios.`, 'Veja os itens com ✗ acima, ajuste o código e tente de novo — ou peça uma dica.');
+        };
+        window.addEventListener('message', onMessage);
+        setTimeout(() => window.removeEventListener('message', onMessage), 8000);
+        preview.srcdoc = `<script>window.__jlStudentCode = ${JSON.stringify(code).replace(/</g, '\\u003c')};<\/script>` + code + exerciseHarnessSource(exercise.id, exercise.tests);
+      });
+    } else if (exercise.type === 'quiz') {
+      workspace.querySelectorAll('[data-option]').forEach((button) => button.addEventListener('click', async () => {
+        try {
+          const data = await api('/api/exercises/check', { method: 'POST', body: JSON.stringify({ exerciseId: exercise.id, answer: Number(button.dataset.option), hintsUsed: session.hintsUsed }) });
+          progress[exercise.id] = data.progress; summary = data.summary; renderDashboard(); renderList();
+          workspace.querySelectorAll('[data-option]').forEach((b) => b.classList.remove('right', 'wrong'));
+          button.classList.add(data.correct ? 'right' : 'wrong');
+          if (!data.correct) session.failedAttempts += 1;
+          workspace.querySelector('#exercise-feedback').innerHTML = feedbackHtml(data.correct, data.correct ? '✓ Correto!' : '✗ Não é essa.', data.explanation || (data.correct ? `+${exercise.points} pontos salvos.` : 'Pense de novo e tente outra alternativa, ou peça uma dica.'));
+          const sol = workspace.querySelector('#exercise-solution-btn');
+          if (sol && (data.correct || data.progress.attempts >= 3)) { sol.disabled = false; wireSolution(exercise); }
+        } catch (error) { workspace.querySelector('#exercise-feedback').innerHTML = feedbackHtml(false, 'Ops.', error.message); }
+      }));
+    } else if (exercise.type === 'fill') {
+      workspace.querySelector('#exercise-check-fill').addEventListener('click', async () => {
+        const answers = [...workspace.querySelectorAll('[data-blank]')].sort((a, b) => a.dataset.blank - b.dataset.blank).map((input) => input.value);
+        try {
+          const data = await api('/api/exercises/check', { method: 'POST', body: JSON.stringify({ exerciseId: exercise.id, answers, hintsUsed: session.hintsUsed }) });
+          progress[exercise.id] = data.progress; summary = data.summary; renderDashboard(); renderList();
+          if (!data.correct) session.failedAttempts += 1;
+          workspace.querySelector('#exercise-feedback').innerHTML = feedbackHtml(data.correct, data.correct ? '🎉 Exercício concluído!' : `Quase lá: ${data.correctCount} de ${data.total} lacunas.`, data.correct ? (data.explanation || `+${exercise.points} pontos salvos.`) : 'Revise as lacunas que faltam e tente de novo — ou peça uma dica.');
+          const sol = workspace.querySelector('#exercise-solution-btn');
+          if (sol && (data.correct || data.progress.attempts >= 3)) { sol.disabled = false; wireSolution(exercise); }
+        } catch (error) { workspace.querySelector('#exercise-feedback').innerHTML = feedbackHtml(false, 'Ops.', error.message); }
+      });
+    } else if (exercise.type === 'order') {
+      let lines = [...exercise.lines];
+      const renderLines = () => {
+        workspace.querySelector('#exercise-order-lines').innerHTML = lines.map((line, index) => `<div class="exercise-line"><span>${escapeHtml(line)}</span><button type="button" data-move="${index},-1" aria-label="Mover para cima">↑</button><button type="button" data-move="${index},1" aria-label="Mover para baixo">↓</button></div>`).join('');
+        workspace.querySelectorAll('[data-move]').forEach((button) => button.addEventListener('click', () => {
+          const [index, delta] = button.dataset.move.split(',').map(Number);
+          const target = index + delta;
+          if (target < 0 || target >= lines.length) return;
+          [lines[index], lines[target]] = [lines[target], lines[index]];
+          renderLines();
+        }));
+      };
+      renderLines();
+      workspace.querySelector('#exercise-check-order').addEventListener('click', async () => {
+        try {
+          const data = await api('/api/exercises/check', { method: 'POST', body: JSON.stringify({ exerciseId: exercise.id, lines, hintsUsed: session.hintsUsed }) });
+          progress[exercise.id] = data.progress; summary = data.summary; renderDashboard(); renderList();
+          if (!data.correct) session.failedAttempts += 1;
+          workspace.querySelector('#exercise-feedback').innerHTML = feedbackHtml(data.correct, data.correct ? '✓ Ordem perfeita!' : '✗ Ainda não.', data.correct ? (data.explanation || `+${exercise.points} pontos salvos.`) : 'Pense no que precisa existir antes de ser usado e tente de novo.');
+          const sol = workspace.querySelector('#exercise-solution-btn');
+          if (sol && (data.correct || data.progress.attempts >= 3)) { sol.disabled = false; wireSolution(exercise); }
+        } catch (error) { workspace.querySelector('#exercise-feedback').innerHTML = feedbackHtml(false, 'Ops.', error.message); }
+      });
+    }
+  }
+
   try {
-    const { exercises, proAccess } = await api('/api/exercises');
-    if (!proAccess) {
-      list.innerHTML = '<article class="exercise-card locked"><span class="tag">RECURSO PRO</span><h2>Exercícios interativos exclusivos do Plano Pro</h2><p>O Plano Beta inclui a apostila de HTML para você praticar no seu próprio computador. Assine o Plano Pro para desbloquear todos os exercícios de HTML, CSS e JavaScript dentro da JL Code.</p><a class="button button-small" href="planos.html">Conhecer Plano Pro</a></article>';
+    const data = await api('/api/exercises');
+    if (!data.proAccess) {
+      dashboard.innerHTML = '';
+      list.innerHTML = '<article class="exercise-card locked"><span class="tag">RECURSO PRO</span><h2>Exercícios interativos exclusivos do Plano Pro</h2><p>O Plano Beta inclui as apostilas de HTML para você praticar no seu próprio computador. Assine o Plano Pro para desbloquear a trilha completa de exercícios de HTML, CSS e JavaScript, com correção automática e progresso salvo.</p><a class="button button-small" href="planos.html">Conhecer Plano Pro</a></article>';
       return;
     }
-    list.innerHTML = exercises.map((exercise, index) => {
-      if (!exercise.allowed) return `<article class="exercise-card locked"><span class="tag">${escapeHtml(exercise.technology)} · ${escapeHtml(exercise.requiredPlan)}</span><h2>${escapeHtml(exercise.title)}</h2><p>${exercise.requiredPlan === 'PRO' ? 'Disponível no Plano Pro.' : 'Assine um plano para liberar este exercício.'}</p></article>`;
-      return `<article class="exercise-card"><span class="tag">${escapeHtml(exercise.technology)} · ${escapeHtml(exercise.level)}</span><h2>${index + 1}. ${escapeHtml(exercise.title)}</h2><p>${escapeHtml(exercise.description)}</p><div class="exercise-goal"><strong>Seu desafio</strong><span>${escapeHtml(exercise.goal)}</span></div><label class="exercise-editor-label" for="exercise-code-${escapeHtml(exercise.id)}">Escreva seu código</label><textarea class="exercise-editor" id="exercise-code-${escapeHtml(exercise.id)}" spellcheck="false">${escapeCode(exercise.starterCode)}</textarea><div class="exercise-actions"><button class="button button-small" type="button" data-run-exercise="${escapeHtml(exercise.id)}">Ver resultado</button><span class="exercise-status" id="exercise-status-${escapeHtml(exercise.id)}">Faça uma alteração e teste.</span></div><iframe title="Resultado do exercício ${index + 1}" sandbox="allow-scripts" class="exercise-preview" id="exercise-preview-${escapeHtml(exercise.id)}"></iframe></article>`;
-    }).join('');
-    document.querySelectorAll('[data-run-exercise]').forEach((button) => button.addEventListener('click', () => {
-      const id = button.dataset.runExercise;
-      const editor = document.querySelector(`#exercise-code-${id}`);
-      const preview = document.querySelector(`#exercise-preview-${id}`);
-      const status = document.querySelector(`#exercise-status-${id}`);
-      preview.srcdoc = editor.value;
-      status.textContent = 'Resultado atualizado. Continue praticando!';
-    }));
+    exercises = data.exercises || [];
+    progress = data.progress || {};
+    summary = data.summary || summary;
+    renderDashboard();
+    renderList();
+    const firstOpen = exercises.find((e) => !progressOf(e.id).completed) || exercises[0];
+    if (firstOpen) openExercise(firstOpen.id, false);
   } catch (error) {
     list.innerHTML = `<p class="form-feedback error">${escapeHtml(error.message)}</p>`;
   }
