@@ -13,6 +13,7 @@ const PLAN_DURATION_MS = PLAN_PERIOD_DAYS * 24 * 60 * 60 * 1000;
 function subscriptionTerms(planCode, periods) {
   const quantity = Number(periods);
   if (!plans[planCode] || !Number.isSafeInteger(quantity) || quantity < 1) throw Error('Quantidade de períodos inválida.');
+  if (planCode === 'BETA' && quantity !== 1) throw Error('O Plano Beta é um curso de 15 dias, somente HTML, sem certificado: um único período de R$ 129,90 no total.');
   const amountCents = plans[planCode].price * quantity;
   const accessDays = PLAN_PERIOD_DAYS * quantity;
   if (!Number.isSafeInteger(amountCents) || !Number.isSafeInteger(accessDays)) throw Error('Quantidade de períodos inválida.');
