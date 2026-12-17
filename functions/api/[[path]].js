@@ -262,6 +262,378 @@ async function verifyInfinitePayOrder(env, order, details) {
   return activateInfinitePayOrder(env,order,{...payment,transaction_nsu,slug,receipt_url:details.receipt_url||''});
 }
 
+/* ===== Dashboard da área do aluno: GET /api/student/dashboard (somente leitura) =====
+   Retorna apenas dados do próprio aluno autenticado. Nenhum dado é inventado:
+   tudo vem de users/accesses/apostilas/user_apostila_access/exercise_progress/
+   exercise_activity/ai_conversations/final_exam_attempts/final_exam_sessions/
+   certificates/payments. Definições dos cálculos:
+   - Apostila "aberta": progress_percent > 0 (abrir o PDF marca 5). "Concluída":
+     progress_percent >= 100 (hoje nada grava 100, então tende a ficar 0).
+   - Tecnologia da apostila: prefixo do slug (html-/css-/javascript-), com
+     fallback para o nome do curso.
+   - Próxima aula: primeira apostila não aberta, na ordem HTML -> CSS ->
+     JAVASCRIPT e número crescente, restrita às tecnologias liberadas no plano.
+     Se todas as liberadas já foram abertas, é a última aberta (mais recente).
+   - Atividade de 7 dias: contagem de registros reais datados por dia no fuso
+     -3 (mesmo exerciseDay da sequência). Apostilas contam pela última abertura
+     (last_opened_at guarda só a mais recente de cada apostila), exercícios pela
+     última tentativa e pela primeira conclusão, IA pela data da pergunta.
+   - Missão do dia: metas medidas nos registros de hoje (fuso -3), sem pontos
+     de recompensa. Pro: abrir 1 apostila, concluir 3 exercícios, perguntar à
+     Gabriela. Beta (sem exercícios): abrir 1 apostila, abrir 2 apostilas no
+     total e perguntar à Gabriela. Sem acesso ativo, a lista vem vazia.
+   - Medalhas (12): primeira apostila aberta; primeira pergunta à Gabriela;
+     10/50/100 exercícios concluídos; 7/30 dias de sequência usando a MAIOR
+     sequência histórica de exercise_activity (não só a atual); trilhas HTML,
+     CSS e JavaScript completas = todas as apostilas da trilha abertas
+     (progresso = abertas/total da trilha); primeira tentativa na prova final;
+     certificado emitido.
+   - Nível: xp = pontos dos exercícios + 10 por exercício concluído;
+     nível = floor(sqrt(xp/100)) + 1 (nível n começa em 100*(n-1)^2 de xp).
+   - Progresso geral: Pro = média entre % de apostilas liberadas abertas e %
+     de exercícios concluídos; Beta = só % de apostilas HTML abertas; sem
+     acesso ativo = 0. */
+const DASHBOARD_TECHNOLOGIES = ['HTML', 'CSS', 'JAVASCRIPT'];
+const DASHBOARD_LEVEL_TITLES = ['Iniciante', 'Explorador', 'Construtor', 'Desenvolvedor', 'Especialista', 'Mestre', 'Lenda'];
+function apostilaTechnology(row) {
+  const slug = String(row.slug || '').toLowerCase();
+  if (slug.startsWith('html')) return 'HTML';
+  if (slug.startsWith('css')) return 'CSS';
+  if (slug.startsWith('javascript') || slug.startsWith('js-') || slug.startsWith('js_')) return 'JAVASCRIPT';
+  const course = String(row.course || '').toUpperCase();
+  if (course.includes('JAVASCRIPT')) return 'JAVASCRIPT';
+  if (course.includes('CSS')) return 'CSS';
+  if (course.includes('HTML')) return 'HTML';
+  return null;
+}
+function parseTimestamp(value) {
+  if (!value) return null;
+  const text = String(value);
+  const ms = Date.parse(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(text) ? `${text.replace(' ', 'T')}Z` : text);
+  return Number.isFinite(ms) ? ms : null;
+}
+const isoOrNull = (value) => { const ms = parseTimestamp(value); return ms === null ? null : new Date(ms).toISOString(); };
+const dayKeyOf = (ms) => exerciseDay(new Date(ms));
+const percentOf = (current, target) => target > 0 ? Math.min(100, Math.round((current / target) * 1000) / 10) : 0;
+function bestStreakOf(activityDays) {
+  const days = [...new Set((activityDays || []).filter(Boolean))].sort();
+  let best = 0; let run = 0; let previous = null;
+  for (const day of days) {
+    const ms = Date.parse(`${day}T12:00:00Z`);
+    run = previous !== null && ms - previous === 86400000 ? run + 1 : 1;
+    if (run > best) best = run;
+    previous = ms;
+  }
+  return best;
+}
+export function dashboardCalculations(input) {
+  const nowMs = input.nowMs;
+  const today = dayKeyOf(nowMs);
+  const allowedTechnologies = input.allowedTechnologies || [];
+  const apostilas = input.apostilas || [];
+  const exerciseProgress = input.exerciseProgress || [];
+  const aiTimestamps = (input.aiTimestamps || []).map(parseTimestamp).filter((ms) => ms !== null);
+
+  /* Apostilas: totais por tecnologia, próxima aula e última abertura */
+  const byTechnology = {};
+  for (const technology of DASHBOARD_TECHNOLOGIES) byTechnology[technology] = { total: 0, opened: 0, completed: 0, percentOpened: 0 };
+  for (const apostila of apostilas) {
+    const bucket = byTechnology[apostila.technology];
+    if (!bucket) continue;
+    bucket.total += 1;
+    if (apostila.progressPercent > 0) bucket.opened += 1;
+    if (apostila.progressPercent >= 100) bucket.completed += 1;
+  }
+  for (const technology of DASHBOARD_TECHNOLOGIES) byTechnology[technology].percentOpened = percentOf(byTechnology[technology].opened, byTechnology[technology].total);
+  const apostilaTotals = {
+    total: apostilas.length,
+    opened: apostilas.filter((a) => a.progressPercent > 0).length,
+    completed: apostilas.filter((a) => a.progressPercent >= 100).length
+  };
+  const lessonOrder = (a, b) => DASHBOARD_TECHNOLOGIES.indexOf(a.technology) - DASHBOARD_TECHNOLOGIES.indexOf(b.technology)
+    || (a.number ?? Number.MAX_SAFE_INTEGER) - (b.number ?? Number.MAX_SAFE_INTEGER)
+    || String(a.slug).localeCompare(String(b.slug));
+  const publicLesson = (a) => a ? { slug: a.slug, title: a.title, technology: a.technology, number: a.number, progressPercent: a.progressPercent } : null;
+  const allowedApostilas = apostilas.filter((a) => allowedTechnologies.includes(a.technology)).sort(lessonOrder);
+  const upcoming = allowedApostilas.filter((a) => !(a.progressPercent > 0)).slice(0, 4);
+  const openedAllowed = allowedApostilas.filter((a) => a.progressPercent > 0);
+  const lastOpenedRow = apostilas
+    .filter((a) => parseTimestamp(a.lastOpenedAt) !== null)
+    .sort((a, b) => parseTimestamp(b.lastOpenedAt) - parseTimestamp(a.lastOpenedAt))[0] || null;
+  const lastOpenedAllowedRow = openedAllowed
+    .filter((a) => parseTimestamp(a.lastOpenedAt) !== null)
+    .sort((a, b) => parseTimestamp(b.lastOpenedAt) - parseTimestamp(a.lastOpenedAt))[0] || openedAllowed[openedAllowed.length - 1] || null;
+  const nextLesson = upcoming[0] || lastOpenedAllowedRow;
+
+  /* Exercícios: concluídos por tecnologia e últimas tentativa/conclusão */
+  const exerciseByTechnology = {};
+  for (const technology of DASHBOARD_TECHNOLOGIES) {
+    exerciseByTechnology[technology] = { completed: 0, total: (input.exerciseTotalsByTechnology || {})[technology] || 0 };
+  }
+  for (const row of exerciseProgress) {
+    if (row.completed && exerciseByTechnology[row.technology]) exerciseByTechnology[row.technology].completed += 1;
+  }
+  const publicExerciseEvent = (row, at) => row ? {
+    exerciseId: row.exerciseId, title: row.title, technology: row.technology,
+    at: isoOrNull(at), completed: !!row.completed, points: row.completed ? Number(row.points) || 0 : 0
+  } : null;
+  const lastAttemptRow = exerciseProgress
+    .filter((row) => parseTimestamp(row.lastAttemptAt) !== null)
+    .sort((a, b) => parseTimestamp(b.lastAttemptAt) - parseTimestamp(a.lastAttemptAt))[0] || null;
+  const lastCompletedRow = exerciseProgress
+    .filter((row) => row.completed && parseTimestamp(row.firstCompletedAt) !== null)
+    .sort((a, b) => parseTimestamp(b.firstCompletedAt) - parseTimestamp(a.firstCompletedAt))[0] || null;
+  const bestStreak = bestStreakOf(input.activityDays);
+
+  /* Contagens de hoje e série de 7 dias (fuso -3) */
+  const dayKeys = [];
+  const cursor = new Date(`${today}T12:00:00Z`);
+  for (let i = 6; i >= 0; i -= 1) {
+    const day = new Date(cursor.getTime() - i * 86400000).toISOString().slice(0, 10);
+    dayKeys.push(day);
+  }
+  const buckets = new Map(dayKeys.map((day) => [day, { date: day, apostilasOpened: 0, exerciseAttempts: 0, exercisesCompleted: 0, aiQuestions: 0, total: 0 }]));
+  const bump = (ms, field) => {
+    if (ms === null) return;
+    const bucket = buckets.get(dayKeyOf(ms));
+    if (bucket) bucket[field] += 1;
+  };
+  for (const apostila of apostilas) bump(parseTimestamp(apostila.lastOpenedAt), 'apostilasOpened');
+  for (const row of exerciseProgress) {
+    bump(parseTimestamp(row.lastAttemptAt), 'exerciseAttempts');
+    if (row.completed) bump(parseTimestamp(row.firstCompletedAt), 'exercisesCompleted');
+  }
+  for (const ms of aiTimestamps) bump(ms, 'aiQuestions');
+  const activityDays7 = [...buckets.values()].map((bucket) => ({
+    ...bucket,
+    total: bucket.apostilasOpened + bucket.exerciseAttempts + bucket.aiQuestions
+  }));
+  const todayBucket = buckets.get(today);
+  const aiToday = todayBucket.aiQuestions;
+
+  /* Última atividade geral entre apostila, exercício, IA e prova */
+  const candidates = [];
+  if (lastOpenedRow) candidates.push({ type: 'apostila', title: lastOpenedRow.title, slug: lastOpenedRow.slug, technology: lastOpenedRow.technology, at: isoOrNull(lastOpenedRow.lastOpenedAt), points: null });
+  if (lastCompletedRow) candidates.push({ type: 'exercise', title: lastCompletedRow.title, exerciseId: lastCompletedRow.exerciseId, technology: lastCompletedRow.technology, at: isoOrNull(lastCompletedRow.firstCompletedAt), points: Number(lastCompletedRow.points) || 0 });
+  else if (lastAttemptRow) candidates.push({ type: 'exercise', title: lastAttemptRow.title, exerciseId: lastAttemptRow.exerciseId, technology: lastAttemptRow.technology, at: isoOrNull(lastAttemptRow.lastAttemptAt), points: null });
+  if (input.aiLastQuestionAt) candidates.push({ type: 'ai', title: 'Pergunta à IA Gabriela', at: isoOrNull(input.aiLastQuestionAt), points: null });
+  if (input.examLastAttempt?.at) candidates.push({ type: 'exam', title: 'Prova final', at: isoOrNull(input.examLastAttempt.at), points: null, score: input.examLastAttempt.score ?? null, status: input.examLastAttempt.status ?? null });
+  const lastActivity = candidates
+    .filter((candidate) => candidate.at)
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] || null;
+
+  /* Missão do dia a partir dos registros de hoje */
+  const missionItem = (id, title, current, target) => ({ id, title, current: Math.min(current, target), target, done: current >= target });
+  let missionItems = [];
+  if (allowedTechnologies.length) {
+    missionItems = input.isPro
+      ? [
+        missionItem('open-apostila', 'Abrir 1 apostila hoje', todayBucket.apostilasOpened, 1),
+        missionItem('complete-exercises', 'Concluir 3 exercícios hoje', todayBucket.exercisesCompleted, 3),
+        missionItem('ask-gabriela', 'Perguntar à Gabriela hoje', aiToday, 1)
+      ]
+      : [
+        missionItem('open-apostila', 'Abrir 1 apostila hoje', todayBucket.apostilasOpened, 1),
+        missionItem('open-two-apostilas', 'Abrir 2 apostilas hoje', todayBucket.apostilasOpened, 2),
+        missionItem('ask-gabriela', 'Perguntar à Gabriela hoje', aiToday, 1)
+      ];
+  }
+
+  /* Medalhas calculadas (12) */
+  const medal = (id, name, description, tier, current, target) => ({
+    id, name, description, tier, unlocked: target > 0 && current >= target,
+    current, target, percent: percentOf(current, target)
+  });
+  const trackMedal = (technology, id, name, tier) => medal(
+    id, name, `Abrir todas as apostilas da trilha ${technology === 'JAVASCRIPT' ? 'JavaScript' : technology}`,
+    tier, byTechnology[technology].opened, byTechnology[technology].total || 100
+  );
+  const medals = [
+    medal('first-apostila', 'Primeira apostila', 'Abrir a primeira apostila', 'bronze', apostilaTotals.opened, 1),
+    medal('first-question', 'Primeira pergunta', 'Fazer a primeira pergunta à IA Gabriela', 'bronze', input.aiTotal || 0, 1),
+    medal('exercises-10', 'Aquecendo os dedos', 'Concluir 10 exercícios', 'bronze', input.exercisesCompleted || 0, 10),
+    medal('exercises-50', 'Ritmo de código', 'Concluir 50 exercícios', 'silver', input.exercisesCompleted || 0, 50),
+    medal('exercises-100', 'Centena de código', 'Concluir 100 exercícios', 'gold', input.exercisesCompleted || 0, 100),
+    medal('streak-7', 'Uma semana de foco', 'Estudar exercícios por 7 dias seguidos', 'silver', bestStreak, 7),
+    medal('streak-30', 'Um mês de foco', 'Estudar exercícios por 30 dias seguidos', 'gold', bestStreak, 30),
+    trackMedal('HTML', 'html-track-complete', 'Trilha HTML completa', 'silver'),
+    trackMedal('CSS', 'css-track-complete', 'Trilha CSS completa', 'gold'),
+    trackMedal('JAVASCRIPT', 'javascript-track-complete', 'Trilha JavaScript completa', 'neon'),
+    medal('exam-attempt', 'Rumo ao certificado', 'Fazer a primeira tentativa na prova final', 'gold', input.examAttempts || 0, 1),
+    medal('certificate', 'Certificado JL Code', 'Ser aprovado na prova final e emitir o certificado', 'neon', input.hasCertificate ? 1 : 0, 1)
+  ];
+
+  /* Nível a partir de pontos + exercícios concluídos */
+  const xp = (Number(input.points) || 0) + (Number(input.exercisesCompleted) || 0) * 10;
+  const levelNumber = Math.floor(Math.sqrt(xp / 100)) + 1;
+  const currentLevelXp = 100 * (levelNumber - 1) * (levelNumber - 1);
+  const nextLevelXp = 100 * levelNumber * levelNumber;
+  const level = {
+    level: levelNumber,
+    title: DASHBOARD_LEVEL_TITLES[Math.min(levelNumber - 1, DASHBOARD_LEVEL_TITLES.length - 1)],
+    xp,
+    points: Number(input.points) || 0,
+    exercisesCompleted: Number(input.exercisesCompleted) || 0,
+    currentLevelXp,
+    nextLevelXp,
+    xpIntoLevel: xp - currentLevelXp,
+    xpForNextLevel: nextLevelXp - currentLevelXp,
+    progressPercent: percentOf(xp - currentLevelXp, nextLevelXp - currentLevelXp)
+  };
+
+  /* Progresso geral */
+  const allowedTotal = allowedApostilas.length;
+  const allowedOpened = openedAllowed.length;
+  const apostilasPercent = percentOf(allowedOpened, allowedTotal);
+  const exercisesPercent = input.isPro ? percentOf(input.exercisesCompleted || 0, input.exerciseTotal || 0) : null;
+  let overallPercent = 0;
+  let basis = 'sem acesso ativo';
+  if (allowedTechnologies.length && input.isPro) {
+    overallPercent = Math.round(((apostilasPercent + exercisesPercent) / 2) * 10) / 10;
+    basis = 'média entre apostilas liberadas abertas e exercícios concluídos';
+  } else if (allowedTechnologies.length) {
+    overallPercent = apostilasPercent;
+    basis = 'apostilas HTML abertas';
+  }
+
+  return {
+    apostilas: {
+      ...apostilaTotals,
+      byTechnology,
+      nextLesson: publicLesson(nextLesson),
+      upcomingLessons: upcoming.map(publicLesson),
+      lastOpened: lastOpenedRow ? { ...publicLesson(lastOpenedRow), at: isoOrNull(lastOpenedRow.lastOpenedAt) } : null
+    },
+    exercises: {
+      byTechnology: exerciseByTechnology,
+      lastAttempt: publicExerciseEvent(lastAttemptRow, lastAttemptRow?.lastAttemptAt),
+      lastCompleted: publicExerciseEvent(lastCompletedRow, lastCompletedRow?.firstCompletedAt),
+      bestStreak
+    },
+    ai: { total: input.aiTotal || 0, today: aiToday, lastQuestionAt: isoOrNull(input.aiLastQuestionAt) },
+    activity7Days: { label: 'Atividades registradas', days: activityDays7 },
+    lastActivity,
+    mission: {
+      date: today,
+      items: missionItems,
+      completedCount: missionItems.filter((item) => item.done).length,
+      totalCount: missionItems.length
+    },
+    medals,
+    level,
+    overallProgress: { percent: overallPercent, apostilasPercent, exercisesPercent, basis }
+  };
+}
+async function studentDashboard(env, u) {
+  const proAccess = hasProAccess(u);
+  const allowedTechnologies = isAdmin(u) ? [...DASHBOARD_TECHNOLOGIES] : allowed(u);
+  const accesses = (await env.DB.prepare('SELECT technology,status FROM accesses WHERE user_id=?').bind(u.id).all()).results;
+  const apostilaRows = (await env.DB.prepare('SELECT a.slug,a.title,a.required_plan,c.name course,COALESCE(ua.progress_percent,0) progress_percent,ua.last_opened_at FROM apostilas a JOIN courses c ON c.id=a.course_id LEFT JOIN user_apostila_access ua ON ua.apostila_id=a.id AND ua.user_id=? ORDER BY a.id').bind(u.id).all()).results;
+  const apostilas = apostilaRows.map((row) => {
+    const numberMatch = String(row.slug || '').match(/(\d+)\s*$/);
+    return {
+      slug: row.slug, title: row.title, technology: apostilaTechnology(row),
+      number: numberMatch ? Number(numberMatch[1]) : null,
+      progressPercent: Number(row.progress_percent) || 0, lastOpenedAt: row.last_opened_at || null
+    };
+  });
+
+  let summary = { points: 0, completed: 0, total: exerciseCatalog.length, streak: 0 };
+  let exerciseProgress = [];
+  let activityDays = [];
+  if (proAccess) {
+    await ensureExerciseTables(env);
+    summary = await exerciseSummary(env, u.id);
+    const rows = (await env.DB.prepare('SELECT exercise_id,completed,points,first_completed_at,last_attempt_at FROM exercise_progress WHERE user_id=?').bind(u.id).all()).results;
+    exerciseProgress = rows.map((row) => {
+      const exercise = exerciseById.get(row.exercise_id);
+      return {
+        exerciseId: row.exercise_id,
+        title: exercise?.title || row.exercise_id,
+        technology: exercise?.technology || null,
+        completed: !!row.completed,
+        points: Number(row.points) || 0,
+        firstCompletedAt: row.first_completed_at || null,
+        lastAttemptAt: row.last_attempt_at || null
+      };
+    });
+    activityDays = (await env.DB.prepare('SELECT day FROM exercise_activity WHERE user_id=? ORDER BY day').bind(u.id).all()).results.map((row) => row.day);
+  }
+  const exerciseTotalsByTechnology = {};
+  for (const exercise of exerciseCatalog) exerciseTotalsByTechnology[exercise.technology] = (exerciseTotalsByTechnology[exercise.technology] || 0) + 1;
+
+  const aiTotals = await env.DB.prepare('SELECT COUNT(*) total, MAX(created_at) last_at FROM ai_conversations WHERE user_id=?').bind(u.id).first();
+  const aiRecent = (await env.DB.prepare("SELECT created_at FROM ai_conversations WHERE user_id=? AND date(created_at)>=date('now','-9 days') ORDER BY id DESC LIMIT 5000").bind(u.id).all()).results;
+
+  const eligibility = await finalExamEligibility(env, u);
+  const certificateRow = await env.DB.prepare('SELECT certificate_code,status,score_percent,completed_at FROM certificates WHERE user_id=?').bind(u.id).first();
+  const certificate = certificateRow ? {
+    code: certificateRow.certificate_code, status: certificateRow.status,
+    score: certificateRow.score_percent === null ? null : Number(certificateRow.score_percent),
+    completedAt: isoOrNull(certificateRow.completed_at)
+  } : null;
+  const attemptTotals = await env.DB.prepare('SELECT COUNT(*) count, MAX(percentage) best_score FROM final_exam_attempts WHERE user_id=?').bind(u.id).first();
+  const lastAttemptRow = await env.DB.prepare('SELECT percentage,status,created_at FROM final_exam_attempts WHERE user_id=? ORDER BY id DESC LIMIT 1').bind(u.id).first();
+  let activeSession = null;
+  try {
+    const active = await activeExamSession(env, u.id);
+    if (active && Date.now() <= Date.parse(active.expires_at) + EXAM_GRACE_MS) {
+      activeSession = { id: active.id, startedAt: isoOrNull(active.started_at), expiresAt: isoOrNull(active.expires_at) };
+    }
+  } catch { activeSession = null; }
+  const startedMs = Number.isFinite(eligibility.started) ? eligibility.started : null;
+  const unlockMs = startedMs === null ? null : startedMs + 85 * 86400000;
+  const exam = {
+    daysActive: eligibility.daysActive,
+    paidPeriods: eligibility.paidPeriods,
+    eligible: eligibility.eligible,
+    canAttempt: eligibility.eligible && eligibility.canAttempt && !certificate,
+    retryAt: eligibility.retryAt,
+    daysRemainingTo85: unlockMs === null ? 85 : Math.max(0, Math.ceil((unlockMs - Date.now()) / 86400000)),
+    unlockDate: unlockMs === null ? null : new Date(unlockMs).toISOString(),
+    certificate,
+    attempts: Number(attemptTotals?.count) || 0,
+    bestScore: attemptTotals?.best_score === null || attemptTotals?.best_score === undefined ? null : Number(attemptTotals.best_score),
+    lastAttempt: lastAttemptRow ? { status: lastAttemptRow.status, score: Number(lastAttemptRow.percentage), at: isoOrNull(lastAttemptRow.created_at) } : null,
+    activeSession
+  };
+
+  const calculated = dashboardCalculations({
+    nowMs: Date.now(),
+    isPro: proAccess,
+    allowedTechnologies,
+    apostilas,
+    exerciseProgress,
+    exerciseTotalsByTechnology,
+    exerciseTotal: exerciseCatalog.length,
+    points: summary.points,
+    exercisesCompleted: summary.completed,
+    activityDays,
+    aiTotal: Number(aiTotals?.total) || 0,
+    aiTimestamps: aiRecent.map((row) => row.created_at),
+    aiLastQuestionAt: aiTotals?.last_at || null,
+    examAttempts: exam.attempts,
+    examLastAttempt: exam.lastAttempt,
+    hasCertificate: !!certificate
+  });
+
+  return {
+    user: publicUser(u),
+    accesses,
+    exam,
+    apostilas: calculated.apostilas,
+    exercises: { proAccess, summary, ...calculated.exercises },
+    ai: calculated.ai,
+    activity7Days: calculated.activity7Days,
+    lastActivity: calculated.lastActivity,
+    mission: calculated.mission,
+    medals: calculated.medals,
+    level: calculated.level,
+    overallProgress: calculated.overallProgress,
+    generatedAt: now()
+  };
+}
+
 export async function onRequest(context) {
   const { request, env } = context; const url=new URL(request.url); const path=url.pathname.replace(/^\/api\/?/,'').split('/').filter(Boolean); const method=request.method; const body=method==='GET'||method==='HEAD'?{}:await request.json().catch(()=>({}));
   const auth=async()=>{ const u=await requireUser(context); return u || json({error:'Faça login para continuar.'},401); };
@@ -354,6 +726,7 @@ export async function onRequest(context) {
     if(method==='GET'&&path[0]==='certificates'&&path[1]) { const c=await env.DB.prepare('SELECT c.*,u.name FROM certificates c JOIN users u ON u.id=c.user_id WHERE c.certificate_code=?').bind(path[1]).first(); if(!c||c.status!=='VALID')return json({error:'Certificado não encontrado.'},404); return json({certificate:{code:c.certificate_code,name:c.name,course:c.course_name,level:c.level,completedAt:c.completed_at,trainingDays:c.training_days,scorePercent:c.score_percent,status:c.status}}); }
     if(method==='GET'&&path.join('/')==='admin/certificates') { const u=await auth(); if(u instanceof Response)return u; if(!isAdmin(u))return json({error:'Acesso administrativo necessário.'},403); const search=String(url.searchParams.get('q')||'').trim(); const like=`%${search}%`; const rows=(await env.DB.prepare("SELECT c.certificate_code,c.course_name,c.level,c.completed_at,c.training_days,c.score_percent,c.status,u.name,u.email FROM certificates c JOIN users u ON u.id=c.user_id WHERE u.name LIKE ? OR u.email LIKE ? OR c.certificate_code LIKE ? ORDER BY c.created_at DESC LIMIT 100").bind(like,like,like).all()).results; return json({certificates:rows}); }
     if(method==='GET'&&path.join('/')==='student') { const u=await auth(); if(u instanceof Response)return u; return json({user:publicUser(u),accesses:(await env.DB.prepare('SELECT technology,status FROM accesses WHERE user_id=?').bind(u.id).all()).results}); }
+    if(method==='GET'&&path.join('/')==='student/dashboard') { const u=await auth(); if(u instanceof Response)return u; return json(await studentDashboard(env,u)); }
     if(method==='GET'&&path.join('/')==='exercises') { const u=await auth(); if(u instanceof Response)return u; const proAccess=hasProAccess(u); if(!proAccess)return json({proAccess:false,exercises:[],progress:{},summary:{points:0,completed:0,total:exerciseCatalog.length,streak:0}}); await ensureExerciseTables(env); return json({proAccess:true,exercises:exerciseCatalog.map(exercise=>publicExercise(exercise,u.id)),progress:await exerciseProgressMap(env,u.id),summary:await exerciseSummary(env,u.id)}); }
     if(method==='GET'&&path.join('/')==='exercises/summary') { const u=await auth(); if(u instanceof Response)return u; if(!hasProAccess(u))return json({proAccess:false,summary:null}); await ensureExerciseTables(env); return json({proAccess:true,summary:await exerciseSummary(env,u.id)}); }
     if(method==='POST'&&path.join('/')==='exercises/progress') { const u=await auth(); if(u instanceof Response)return u; if(!hasProAccess(u))return json({error:'Exercícios interativos são exclusivos do Plano Pro.'},403); const exercise=exerciseById.get(String(body.exerciseId||'')); if(!exercise)return json({error:'Exercício não encontrado.'},404); const progress=await recordExerciseAttempt(env,u.id,exercise,body.completed===true,body.hintsUsed); return json({progress,summary:await exerciseSummary(env,u.id)}); }
