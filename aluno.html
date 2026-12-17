@@ -4,70 +4,185 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Área do aluno | JL Code</title>
-<link rel="stylesheet" href="style.css?v=20261216f">
-<link rel="icon" href="/favicon.ico?v=20261216l" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261216l"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=20261216l"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261216l"><link rel="manifest" href="/site.webmanifest?v=20261216l"><meta name="theme-color" content="#07101f"></head>
+<meta name="description" content="Seu painel de estudos na JL Code: cursos de HTML, CSS e JavaScript, progresso, missão do dia, medalhas e a reta final para a prova e o certificado.">
+<link rel="stylesheet" href="aluno.css?v=20261216m">
+<link rel="icon" href="/favicon.ico?v=20261216l" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261216l"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=20261216l"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261216l"><link rel="manifest" href="/site.webmanifest?v=20261216l"><meta name="theme-color" content="#07101f">
+</head>
 <body>
-<nav class="nav wrap page-nav">
-<a class="brand" href="index.html">
-<span>&lt;/&gt;</span>JL Code</a>
-<button class="nav-toggle" aria-label="Abrir menu">☰</button>
-<div class="nav-links">
-<a href="apostilas.html">Apostilas</a>
-<a href="exercicios.html">Exercícios</a>
-<a href="ia-gabriela.html">IA Gabriela</a>
-<a href="planos.html">Planos</a>
-<a id="logout-link" href="#">Sair</a>
-</div>
-</nav>
-<main class="wrap student-page">
-<p class="eyebrow">ÁREA DO ALUNO</p>
-<h1 id="student-greeting">Olá!</h1>
-<div class="student-summary">
-<article>
-<span>Plano atual</span>
-<strong id="student-plan">—</strong>
-</article>
-<article>
-<span>Status do acesso</span>
-<strong id="student-status">—</strong>
-</article>
-<article>
-<span>Tempo de acesso</span>
-<strong id="student-access-time">—</strong>
-</article>
-</div>
-<section>
-<div class="section-heading">
-<div>
-<h2>Seus cursos</h2>
-<p>Estude no seu ritmo, com materiais, exercícios e projetos.</p>
-</div>
-<a class="button button-small" href="ia-gabriela.html">Abrir IA Gabriela</a>
-</div>
-<p id="student-exercise-summary" class="exercise-intro"></p>
-<div id="student-courses" class="student-courses">
-</div>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3Z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8L19 21.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></symbol>
+<symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-2 7 5.5-3 5.5 3-2-7"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="18" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="m9.5 14 2 2 3.5-4"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8Z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4.4 0 7.5-3 7.5-7.2 0-3-1.8-5.3-3.4-7.3-.5 1-1.3 1.8-2.3 2.2C13.6 6.9 12.6 4.4 10 2c.3 3.4-.7 5.4-2.2 7.4C6.4 11.2 4.5 12.7 4.5 14.8 4.5 19 7.6 22 12 22Z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7l-5.4 2.9 1.1-6L3.2 9.4l6.1-.8L12 3Z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4a3 3 0 0 0 3.2 5M17 5h3a3 3 0 0 1-3.2 5"/><path d="M12 14v4M8.5 21h7M10 18h4l.7 3H9.3L10 18Z"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></symbol>
+<symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12Z"/></symbol>
+<symbol id="i-grad" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5L2 9Z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v5"/></symbol>
+<symbol id="i-medal" viewBox="0 0 24 24"><path d="M8.5 3h7l-1.2 6.2a5.5 5.5 0 1 1-4.6 0L8.5 3Z"/><circle cx="12" cy="15" r="3.2"/></symbol>
+<symbol id="i-exit" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+</defs></svg>
+
+<!-- Estado: carregando / deslogado / erro (preenchido por aluno.js) -->
+<section class="state-panel" id="statePanel" aria-live="polite">
+  <div class="state-ico" id="stateIcon"><span class="spinner" aria-hidden="true"></span></div>
+  <span class="eyebrow">Área do aluno</span>
+  <h1 id="stateTitle">Carregando seu painel...</h1>
+  <p id="stateText">Buscando seu progresso, suas aulas e suas conquistas.</p>
+  <div class="actions" id="stateActions"></div>
 </section>
-<section class="student-resources">
-<h2>Recursos inclusos</h2>
-<div>
-<article>▣<h3>
-<a href="apostilas.html">Apostilas</a>
-</h3>
-<p>Conteúdo de apoio para suas aulas.</p>
-</article>
-<article>✓<h3>
-<a href="exercicios.html">Exercícios</a>
-</h3>
-<p>Pratique cada conceito aprendido.</p>
-</article>
-<article>★<h3>Certificado (Plano Pro)</h3>
-<p>Incluso somente no Plano Pro. A prova final é liberada aos 85 dias do curso de 3 meses: 40 questões sorteadas + 3 desafios práticos, 90 minutos, certificado a partir de 80%.</p>
-</article>
+
+<div class="app" id="dashApp" hidden>
+  <!-- ===== Barra lateral ===== -->
+  <aside class="sidebar" aria-label="Navegação da área do aluno">
+    <a class="logo" href="index.html" aria-label="JL Code, página inicial">
+      <span class="logo-mark"><img src="/icon-512.png?v=20261216m" alt="Logo oficial JL Code" width="54" height="54"></span>
+      <span><b>JL <span>Code</span></b><small>Área do aluno</small></span>
+    </a>
+    <nav class="nav" aria-label="Menu principal">
+      <span class="nav-label">Menu</span>
+      <a href="aluno.html" class="active" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="lbl">Início</span></a>
+      <a href="#cursos"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span class="lbl">Meus Cursos</span></a>
+      <a href="apostilas.html"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span class="lbl">Apostilas</span></a>
+      <a href="exercicios.html" class="pro-only"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg><span class="lbl">Exercícios</span><svg class="ic lock" aria-hidden="true"><use href="#i-lock"/></svg></a>
+      <a href="ia-gabriela.html"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg><span class="lbl">IA Gabriela</span></a>
+      <span class="nav-label">Formação</span>
+      <a href="prova-final.html" class="pro-only"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg><span class="lbl">Prova Final</span><svg class="ic lock" aria-hidden="true"><use href="#i-lock"/></svg></a>
+      <a href="certificado.html" class="pro-only"><svg class="ic" aria-hidden="true"><use href="#i-award"/></svg><span class="lbl">Certificado</span><svg class="ic lock" aria-hidden="true"><use href="#i-lock"/></svg></a>
+      <a href="planos.html"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg><span class="lbl">Planos</span></a>
+      <button type="button" class="nav-link" id="logoutBtn"><svg class="ic" aria-hidden="true"><use href="#i-exit"/></svg><span class="lbl">Sair</span></button>
+    </nav>
+    <div class="side-gabi">
+      <div class="ph"><img src="assets/gabriela.webp?v=20261216m" alt="Gabriela, robô holográfica do JL Code" loading="lazy"></div>
+      <div class="body">
+        <div class="who"><span class="dot" aria-hidden="true"></span> Gabriela · online</div>
+        <p id="gabiPhrase" aria-live="polite">Que bom te ver por aqui. Bora continuar?</p>
+        <a class="btn btn-primary btn-block" href="ia-gabriela.html"><svg class="ic" aria-hidden="true"><use href="#i-msg"/></svg>Perguntar à Gabriela</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== Conteúdo ===== -->
+  <main class="main" id="conteudo">
+    <header class="topbar" id="topbar">
+      <div class="bgimg" id="heroBg" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div>
+      <div class="inner">
+        <div>
+          <span class="eyebrow">Área do aluno</span>
+          <h1 id="greeting">Olá!<br><span class="grad">Seja bem-vindo de volta!</span></h1>
+          <p id="topSubtitle">Carregando seu progresso...</p>
+          <div class="badges" id="topBadges"></div>
+        </div>
+        <div class="top-actions">
+          <label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="searchInput" type="search" placeholder="Buscar próxima aula" aria-label="Buscar nas próximas aulas"></label>
+          <div class="rel">
+            <button type="button" class="icon-btn" id="bellBtn" aria-label="Notificações" aria-expanded="false" aria-haspopup="true"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="n" id="bellCount" hidden>0</span></button>
+            <div class="popover" id="bellPop" role="dialog" aria-label="Notificações">
+              <h4>Notificações</h4>
+              <div id="bellList"></div>
+            </div>
+          </div>
+          <div class="avatar"><span class="face" id="avatarFace" aria-hidden="true">A</span><span class="who-txt"><b id="avatarName">Aluno</b><small id="avatarPlan"></small></span></div>
+        </div>
+      </div>
+    </header>
+
+    <div id="planNotice"></div>
+
+    <!-- ===== Resumo ===== -->
+    <section class="grid grid-4" aria-label="Resumo do aluno">
+      <article class="card reveal" id="cardCourse"></article>
+      <article class="card reveal" id="cardExam"></article>
+      <article class="card highlight reveal" id="cardLast"></article>
+      <article class="card reveal" id="cardActivity"></article>
+    </section>
+
+    <!-- ===== Desempenho, progresso e próximas aulas ===== -->
+    <section class="grid grid-charts" id="desempenho" aria-label="Desempenho e próximas aulas">
+      <article class="card wide reveal" id="cardPerformance"></article>
+      <article class="card reveal" id="cardProgress"></article>
+      <article class="card reveal">
+        <h3><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Próximas Aulas</h3>
+        <p class="sub">Sua trilha recomendada a partir de onde você parou.</p>
+        <div class="lesson-list" id="lessonList"></div>
+        <p class="sub" id="lessonEmpty" hidden>Nenhuma aula encontrada para essa busca.</p>
+      </article>
+    </section>
+
+    <!-- ===== Cursos ===== -->
+    <div class="section-head" id="cursos">
+      <div><h2>Seus cursos</h2><p id="coursesSubtitle">HTML, CSS e JavaScript, com apostilas e exercícios.</p></div>
+      <a class="btn btn-ghost" href="ia-gabriela.html"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Abrir IA Gabriela</a>
+    </div>
+    <section class="grid grid-3" style="margin-top:0" aria-label="Cursos" id="courseGrid"></section>
+
+    <!-- ===== Missão e vitrine de medalhas ===== -->
+    <section class="grid grid-2" aria-label="Missão do dia e conquistas">
+      <article class="card reveal" id="cardMission"></article>
+      <article class="card reveal medal-showcase" aria-label="Vitrine de medalhas" id="cardShowcase"></article>
+    </section>
+
+    <article class="card reveal achievements-card" aria-label="Todas as conquistas">
+      <div class="ach-head">
+        <div>
+          <h3><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Medalhas e conquistas</h3>
+          <p class="sub">Cada medalha marca uma vitória na sua formação. As bloqueadas mostram o caminho até desbloquear.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Filtrar conquistas">
+          <button type="button" class="chip active" data-filter="all" aria-pressed="true">Todas</button>
+          <button type="button" class="chip" data-filter="unlocked" aria-pressed="false">Desbloqueadas</button>
+          <button type="button" class="chip" data-filter="next" aria-pressed="false">Próximas</button>
+        </div>
+      </div>
+      <div class="ach-grid" id="achGrid"></div>
+    </article>
+
+    <!-- ===== Reta final ===== -->
+    <article class="card final-card reveal" id="reta-final">
+      <div class="left" id="finalLeft"></div>
+      <div class="agents" aria-label="Orion e Aurora torcendo por você">
+        <div class="agent violet"><img src="assets/orion.webp?v=20261216m" alt="Orion, agente holográfico violeta" loading="lazy">
+          <div class="who"><b>ORION</b><p id="orionPhrase">Foco total. Cada exercício te aproxima do certificado.</p></div></div>
+        <div class="agent pink"><img src="assets/aurora.webp?v=20261216m" alt="Aurora, agente holográfica rosa" loading="lazy">
+          <div class="who"><b>AURORA</b><p id="auroraPhrase">Um passo de cada vez, você chega lá. Acredita!</p></div></div>
+      </div>
+    </article>
+
+    <p style="text-align:center;color:var(--muted2);font-size:12.5px;margin-top:30px">
+      JL Code · Formação Front-End com HTML, CSS e JavaScript
+    </p>
+  </main>
 </div>
-</section>
-</main>
-<script src="script.js?v=20261216h">
-</script>
+
+<div class="unlock-overlay" id="unlockOverlay" role="dialog" aria-modal="true" aria-labelledby="unlockTitle" aria-hidden="true">
+  <div class="unlock-card">
+    <div class="unlock-rays" aria-hidden="true"></div>
+    <span id="unlockMedal"></span>
+    <span class="eyebrow">Conquista desbloqueada!</span>
+    <h2 id="unlockTitle"></h2>
+    <p id="unlockText"></p>
+    <div class="unlock-reward" id="unlockRewardWrap"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span id="unlockReward"></span></div>
+    <br>
+    <button type="button" class="btn btn-primary" id="unlockClose">Continuar evoluindo<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg><span id="toastText"></span></div>
+
+<script src="aluno.js?v=20261216m" defer></script>
 </body>
 </html>
